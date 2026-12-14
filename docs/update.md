@@ -1,8 +1,8 @@
-# Proposed update: Mermaid keyboard controls
+# Mermaid keyboard controls
 
-Status: specification only; implementation is pending.
+Status: Ctrl+0 and arrow-key panning are implemented.
 
-Add keyboard shortcuts for Mermaid diagrams in the document preview. Shortcuts
+Keyboard shortcuts are available for Mermaid diagrams in the document preview. Shortcuts
 apply to the diagram under the pointer while the reader window is active. The
 user does not need to click or focus the diagram first.
 
@@ -42,15 +42,19 @@ reveals content farther below. Panning does not change zoom.
 
 ## Implementation approach
 
-Extend `MarkdownReader/Web/js/mermaid-controls.js` to track the hovered wrapper
-and route document keyboard events to its diagram viewport. Reuse the existing
-reset and pan behavior, checking directional scroll availability before handling
-an arrow key. Use the existing interaction `AbortController` lifecycle so opening
-or rendering a document removes old listeners and clears the hover target.
+`MarkdownReader/Web/js/mermaid-controls.js` tracks the hovered wrapper and routes
+Ctrl+0 to the existing reset behavior and unmodified arrows to the pan behavior.
+Hover listeners use the existing interaction
+`AbortController` lifecycle so opening or rendering a document removes old hover
+listeners and clears the target. Window blur also clears the target.
 
-Keep the existing zoom buttons, pan buttons, dragging, and Ctrl+scroll behavior.
-Update the Reset View tooltip and `docs/document-format.md` with the shortcuts
-when implementation is complete.
+The shared pan function clamps each 50-pixel step to the viewport's scroll range
+and reports whether it moved. Arrow keys cancel the page's default behavior only
+after actual diagram movement. Holding a key uses native keyboard repeat.
+
+The existing zoom buttons, pan buttons, dragging, and Ctrl+scroll remain available.
+The Reset View tooltip describes Ctrl+0, and `docs/document-format.md` describes
+both keyboard shortcuts.
 
 ## Acceptance checks
 

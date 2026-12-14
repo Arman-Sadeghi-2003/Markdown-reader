@@ -6,7 +6,7 @@ PDF export.
 
 - **Solution**: `MarkdownReader.slnx` → `MarkdownReader/MarkdownReader.csproj`
 - **Stack**: .NET 10 (`net10.0-windows`), WPF, WebView2
-- **Version**: 3.0.2.0
+- **Version**: 3.0.3.0
 - **Current branch**: `desktop` (other branches: `main`, `API`, `local`)
 
 ## Architecture

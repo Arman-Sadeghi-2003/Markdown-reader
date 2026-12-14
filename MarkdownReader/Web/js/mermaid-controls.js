@@ -5,12 +5,38 @@
 
 // Listeners belonging to the currently rendered document.
 let interactionController = new AbortController();
+let hoveredMermaid = null;
 
 function resetMermaidInteractions() {
     interactionController.abort();
     interactionController = new AbortController();
+    hoveredMermaid = null;
     stopAllRepeats();
 }
+
+// Keyboard events follow focus, so route these shortcuts to the hovered diagram.
+document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing ||
+        event.altKey || event.shiftKey || event.metaKey) return;
+    if (!document.hasFocus() || !hoveredMermaid?.isConnected) return;
+    if (event.target instanceof Element &&
+        (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
+
+    if (event.ctrlKey && event.key === '0') {
+        // Cancel the browser's page zoom reset, even if the diagram is already reset.
+        event.preventDefault();
+        resetMermaid(hoveredMermaid.id);
+    } else if (!event.ctrlKey &&
+        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+        // Native key repeat supplies subsequent steps. At a boundary, let the
+        // page handle the key instead of trapping it in the diagram.
+        if (panMermaid(hoveredMermaid.id, event.key.slice(5).toLowerCase())) {
+            event.preventDefault();
+        }
+    }
+});
+
+window.addEventListener('blur', () => { hoveredMermaid = null; });
 
 function mermaidContent(id) {
     return document.getElementById(id)?.parentElement;
@@ -42,7 +68,14 @@ function zoomMermaidContent(content, direction, pointer) {
 function panMermaid(id, direction) {
     const viewport = mermaidContent(id)?.parentElement;
     const offsets = { up: [0, -50], down: [0, 50], left: [-50, 0], right: [50, 0] };
-    viewport?.scrollBy(...offsets[direction]);
+    if (!viewport) return false;
+    const [dx, dy] = offsets[direction];
+    const previousX = viewport.scrollLeft;
+    const previousY = viewport.scrollTop;
+    const left = Math.max(0, Math.min(viewport.scrollWidth - viewport.clientWidth, previousX + dx));
+    const top = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight, previousY + dy));
+    viewport.scrollTo({ left, top, behavior: 'instant' });
+    return viewport.scrollLeft !== previousX || viewport.scrollTop !== previousY;
 }
 
 function resetMermaid(id) {
@@ -91,8 +124,17 @@ function initializeMermaidViewport(container) {
     const viewport = content.parentElement;
     content.style.setProperty('--mermaid-width', width + 'px');
     const { signal } = interactionController;
+    const wrapper = viewport.parentElement;
 
-    viewport.parentElement.addEventListener('wheel', event => {
+    const hoverDiagram = () => { hoveredMermaid = container; };
+    wrapper.addEventListener('pointerenter', hoverDiagram, { signal });
+    // Re-establish hover after returning to the window and moving the pointer.
+    wrapper.addEventListener('pointermove', hoverDiagram, { signal });
+    wrapper.addEventListener('pointerleave', () => {
+        if (hoveredMermaid === container) hoveredMermaid = null;
+    }, { signal });
+
+    wrapper.addEventListener('wheel', event => {
         if (!event.ctrlKey || event.deltaY === 0) return;
         // Cancel WebView2's page zoom for wheel gestures over this diagram.
         event.preventDefault();
