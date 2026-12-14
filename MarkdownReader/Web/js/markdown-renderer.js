@@ -149,7 +149,7 @@ function renderOutput() {
                         onmouseup="stopRepeat('pan-right-${index}')"
                         onmouseleave="stopRepeat('pan-right-${index}')"
                         title="Pan Right">➡️</button>
-                <button onclick="resetMermaid('mermaid-${index}')" title="Reset View">🔄</button>
+                <button onclick="resetMermaid('mermaid-${index}')" title="Reset View (Ctrl+0 while hovering)">🔄</button>
             `;
 
             const viewport = document.createElement('div');

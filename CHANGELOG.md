@@ -1,6 +1,15 @@
 # Changelog
 
-This log uses the Windows app's assembly versions for the desktop milestones. Dates refer to the corresponding Git commits.
+This log uses the Windows app's assembly versions for the desktop milestones. Dates refer to the release version assignment or, for historical entries, the corresponding Git commits.
+
+## 3.0.3.0 (2026-12-14)
+
+- Set the project, assembly, and file versions to 3.0.3.0 and updated the README and project overview to match.
+- Added Ctrl+0 to reset the Mermaid diagram under the pointer to 1× zoom and the top-left without resetting page zoom. Updated the reset tooltip and diagram viewing documentation.
+- Added arrow-key panning for the Mermaid diagram under the pointer, moving up to 50 pixels per key press with native key repeat. At scroll boundaries, normal page keyboard behavior applies; modified keys and editable controls are unaffected.
+- Updated the Mermaid keyboard specification, viewing guide, and README to describe the implemented shortcuts.
+- Added repository-wide agent instructions requiring current documentation, changelog entries for every change, and verification and developer approval before registering or fixing discovered issues.
+- Added `docs/issue-feature-register.md` with an entry template for approved findings and features, preserving the historical issue log.
 
 ## 3.0.2.0 (2026-12-08)
 

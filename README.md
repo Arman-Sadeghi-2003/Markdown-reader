@@ -4,7 +4,7 @@ A Windows desktop app that opens `.md` files in a styled, offline viewer — wit
 first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF export.
 
 - **Stack:** .NET 10 (`net10.0-windows`), WPF, WebView2
-- **Version:** 3.0.2.0
+- **Version:** 3.0.3.0
 - **Solution:** `MarkdownReader.slnx`
 
 ## How it works
@@ -45,7 +45,7 @@ This is a read-only viewer — there is no editing pane.
 - **RTL support** — LTR / RTL / **Auto** toggle. Auto-detection counts characters per
   script and only flips to RTL when RTL characters outnumber LTR *and* exceed 10, so
   short foreign tokens don't flip the whole document.
-- **Mermaid diagrams** — rendered inline with readable sizing in narrow previews. Zoom with Ctrl+scroll over a diagram or use its zoom (0.35×–3×), pan, and reset controls. See the [diagram viewing guide](docs/document-format.md#viewing-mermaid-diagrams).
+- **Mermaid diagrams** — rendered inline with readable sizing in narrow previews. While hovering, zoom with Ctrl+scroll, pan with arrow keys, or reset with Ctrl+0. Zoom (0.35×–3×), pan, and reset buttons are also available. See the [diagram viewing guide](docs/document-format.md#viewing-mermaid-diagrams).
 - **Code blocks** with a copy button (Clipboard API, `execCommand` fallback)
 - **Wide tables** scroll horizontally inside their own container
 - **Preview modes** include Markdown, Compatibility, and Plain text. The reader selects Compatibility automatically for recognizable flattened exports.

@@ -25,6 +25,8 @@ The preview uses the diagram's SVG proportions to choose its starting size. Wide
 
 - Hold **Ctrl** and scroll up or down over a diagram to zoom around the pointer. Ctrl+scroll outside a diagram controls page zoom.
 - Use **Reset View** to restore the diagram's starting scale and scroll position.
+- Press **Ctrl+0** while the pointer is over a diagram or its controls to reset its zoom to **1×** and its scroll position to the top-left. No click is required. Outside diagrams, Ctrl+0 keeps its normal page zoom behavior.
+- Press the **arrow keys** without modifiers while hovering over a diagram or its controls to pan by up to **50 pixels** per press. Hold a key to repeat. No click is required. At a diagram boundary or outside diagrams, normal page keyboard behavior applies. Shortcuts leave editable controls unaffected.
 - PDF export fits the whole diagram to the printable page independently of the preview's zoom and scroll. A very wide diagram can have smaller labels on an A4 page.
 
 The [sample document](../markdown_test.md) includes wide and compact diagrams for comparing the behavior.
