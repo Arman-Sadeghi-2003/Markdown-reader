@@ -2,6 +2,10 @@
 
 This log uses the Windows app's assembly versions for the desktop milestones. Dates refer to the release version assignment or, for historical entries, the corresponding Git commits.
 
+## Unreleased
+
+- Added a Windows download link and a sample document link near the top of the README.
+
 ## 3.0.3.0 (2026-12-14)
 
 - Set the project, assembly, and file versions to 3.0.3.0 and updated the README and project overview to match.

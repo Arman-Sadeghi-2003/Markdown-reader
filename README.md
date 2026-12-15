@@ -3,6 +3,8 @@
 A Windows desktop app that opens `.md` files in a styled, offline viewer — with
 first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF export.
 
+**Try it on Windows:** Open the [latest release](https://github.com/Arman-Sadeghi-2003/Markdown-reader/releases/latest) and download `Markdown_reader.exe` from **Assets**. To try it with an example, open [markdown_test.md](markdown_test.md).
+
 - **Stack:** .NET 10 (`net10.0-windows`), WPF, WebView2
 - **Version:** 3.0.3.0
 - **Solution:** `MarkdownReader.slnx`
