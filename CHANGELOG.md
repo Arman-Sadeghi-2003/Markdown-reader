@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Registered approved finding IFR-001 for missing Windows Explorer associations for `.markdown`, `.mdown`, and `.mkd`, and linked GitHub issue #4. No application behavior changed.
+
 - Consolidated documentation into architecture, user and development guides; relocated the proposed translation design and archived historical issues. Updated documentation references and agent instructions without changing application code.
 
 - Reorganized all 35 historical issues in `docs/issue-bug.md` into five tables by type, keeping the priority table and its links intact.

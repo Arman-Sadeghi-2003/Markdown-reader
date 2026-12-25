@@ -6,7 +6,38 @@ requests may also be tracked here. Historical findings remain in [the archive](a
 
 ## Entries
 
-No entries recorded yet.
+### IFR-001: Windows Explorer association is registered only for .md
+
+- Type: Bug
+- Priority: P2 (proposed)
+- Status: Approved for tracking; fix not implemented
+- Affected area: Windows Explorer file associations, first-launch registration, installer integration
+- Impact: `.markdown`, `.mdown`, and `.mkd` are supported by the reader but do not receive equivalent Explorer association registration.
+- Developer approval: User request in this conversation on 2026-12-25 to register the issue in project documentation and GitHub.
+- GitHub issue: [#4](https://github.com/Arman-Sadeghi-2003/Markdown-reader/issues/4)
+- Tracking branch: `refactor/documentation-v1`
+
+#### Evidence or reproduction steps
+
+1. `MarkdownReader/MainWindow.xaml.cs` explicitly accepts `.md`, `.markdown`, `.mdown`, `.mkd`, and `.txt` via `SupportedExtensions`; the Open File dialog also lists them.
+2. `MarkdownReader/FileAssociation.cs` defines a single `Extension = ".md"`, and `Register()` creates a registry extension mapping for only that constant.
+3. `MarkdownReader/App.xaml.cs` requests user consent before registration on first launch. The source does not prove that the installer overrides Windows defaults; actual Explorer behavior should be tested on a clean Windows profile.
+
+#### Expected behavior
+
+With the user's consent, register consistent Explorer / Open-with integration for `.md`, `.markdown`, `.mdown`, and `.mkd` while respecting existing Windows default-app choices. `.txt` should remain a separate opt-in policy decision.
+
+#### Actual behavior
+
+The application can open the supported formats, but the file association implementation only registers `.md`; other Markdown extensions are omitted from `Register()`.
+
+#### Proposed action
+
+Centralize Markdown association extensions, support all four in a consent-aware and Windows-compliant registration flow, audit refresh/unregister and installer behavior, and test clean installation, approve/decline, existing defaults, executable moves, and uninstall. Do not silently force Windows defaults.
+
+#### Resolution and validation
+
+Not fixed. Confirmed by source inspection; Windows installation / Explorer runtime behavior not yet tested.
 
 ## Entry template
 
