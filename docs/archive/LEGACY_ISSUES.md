@@ -1,6 +1,6 @@
 # Known Issues & Bugs
 
-Issue history for the `desktop` branch. The priority table shows which items are open
+Historical issue record inherited from the desktop implementation; archived from develop at `f058b5cc34e0646824af027c6f5eb96379b5dcb4`. The priority table shows which items are open
 and which have been resolved.
 
 Legend: **[Crash]** breaks the app · **[Security]** trust boundary · **[Bug]** wrong

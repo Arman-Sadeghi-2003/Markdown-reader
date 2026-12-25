@@ -2,8 +2,7 @@
 
 Record newly discovered issues and bugs here after verification and explicit
 developer approval, following [AGENTS.md](../AGENTS.md). Developer-approved feature
-requests may also be tracked here. Historical findings remain in
-[issue-bug.md](issue-bug.md).
+requests may also be tracked here. Historical findings remain in [the archive](archive/LEGACY_ISSUES.md).
 
 ## Entries
 
@@ -18,7 +17,8 @@ when no link is available, quote the approval with its date and context.
 ```markdown
 ### IFR-001: Title
 
-- Type: Bug / Issue / Feature
+- Type: Bug / Issue / Feature / Security / Technical debt / Improvement
+- Priority: P0 / P1 / P2 / P3
 - Status: Approved / In progress / Resolved / Deferred
 - Affected area:
 - Impact:

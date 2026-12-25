@@ -26,7 +26,7 @@ When discovering an issue or bug:
 2. Present the evidence and proposed next step to the developer and obtain their
    explicit approval before registering or fixing the finding. Approval already
    given for that specific finding in the current conversation is sufficient.
-3. After approval, add the finding to `docs/issue-feature-register.md`. Include an
+3. After approval, add the finding to `docs/ISSUE_FEATURE_REGISTER.md`. Include an
    ID, title, type, status, affected area, evidence or reproduction steps, expected
    and actual behavior, impact, developer approval reference, and proposed action.
 4. Keep the entry current as work proceeds. Record the resolution and validation
@@ -35,6 +35,10 @@ When discovering an issue or bug:
 While approval is pending, continue independent authorized work. Do not treat
 silence as approval or enter unapproved findings into the register.
 
-Use `docs/issue-feature-register.md` for newly approved findings. Preserve the
-existing history in `docs/issue-bug.md`; link to existing entries when relevant
+Use `docs/ISSUE_FEATURE_REGISTER.md` for newly approved findings. Preserve the
+existing history in `docs/archive/LEGACY_ISSUES.md`; link to existing entries when relevant
 instead of duplicating them.
+
+## Documentation ownership
+
+Use `docs/ARCHITECTURE.md` for implemented architecture, `docs/USER_GUIDE.md` for usage, `docs/DEVELOPMENT.md` for engineering procedures, and `docs/design/` for proposed designs. Preserve archived evidence and link rather than duplicate it.
