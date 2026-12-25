@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Product | Markdown Reader |
-| Baseline | 3.0.3.0, desktop branch, .NET 10 / WPF / WebView2 |
+| Baseline | 3.0.3.0, develop baseline `f058b5cc34e0646824af027c6f5eb96379b5dcb4`, .NET 10 / WPF / WebView2 |
 | Specification | v1.0, proposed |
 | Date | 2026-12-25 |
 | Approval | Pending developer approval |
@@ -13,7 +13,7 @@
 
 Intelligent Document Translation (IDT) translates the readable content of an opened document without changing its original file or breaking its structure. It supports a bring-your-own-credential cloud provider and an optional native offline engine. No AI agent is necessary for the core pipeline.
 
-Baseline evidence: `project-overview.md` (architecture, proposed features, dependencies), `system-design.md` (document lifecycle, preview and host boundary), `document-format.md` (GFM, figures, structured fences), `PDF_FEATURE_GUIDE.md` (snapshot and RTL export), `issue-bug.md` (historical security and lifecycle regressions), `issue-feature-register.md` (approval process), and `update.md` (diagram controls). These are supplied documentation, not an audited source checkout. All new components, defaults and targets below are proposals.
+Baseline evidence: [Architecture](../ARCHITECTURE.md), [User Guide](../USER_GUIDE.md), [Development](../DEVELOPMENT.md), [historical issues](../archive/LEGACY_ISSUES.md), and [issue register](../ISSUE_FEATURE_REGISTER.md). Original evidence is preserved in the baseline commit. All new components, defaults and targets below are proposals.
 
 ## 2. Scope and release boundaries
 

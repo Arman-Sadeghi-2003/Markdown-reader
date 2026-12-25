@@ -1,0 +1,131 @@
+# Markdown Reader — User Guide
+
+Application baseline: 3.0.3.0; source commit `f058b5cc34e0646824af027c6f5eb96379b5dcb4`. Status: current implementation unless explicitly marked proposed.
+
+## Opening a file
+
+Open `.md`, `.markdown`, `.mdown`, `.mkd`, or `.txt` documents in three ways.
+
+1. **Double-click a `.md` file in Explorer** — the app registers a `MarkdownReader.md`
+   ProgID under `HKCU\SOFTWARE\Classes` on first launch.
+2. **Drag & drop** onto the window (a drop overlay appears while dragging).
+3. **Open File** button in the title bar.
+
+This is a read-only viewer — there is no editing pane.
+
+## Document format
+
+Use UTF-8 Markdown with standard headings and pipe-delimited tables. Put Mermaid source in a fenced `mermaid` block. For other diagrams and figures, keep the original file beside the document or in a subfolder.
+
+~~~markdown
+# Example report
+
+| Item | Status |
+| --- | --- |
+| Draft | Ready |
+
+```mermaid
+graph LR
+    A[Draft] --> B[Review]
+```
+
+![Review workflow summary](figures/review%20workflow.svg)
+~~~
+
+Copy the Markdown file and its figures together. Use forward slashes and encode spaces as `%20`. PNG, JPEG, GIF, WebP, SVG, AVIF, and BMP files up to 16 MiB load offline. Missing or unsupported figures show their alt text. Supported file paths stay inside the document folder and its subfolders.
+
+## Viewing Mermaid diagrams
+
+The preview uses the diagram's SVG proportions to choose its starting size. Wide diagrams use the available width. When the window is too narrow, scroll or drag within the diagram to reach the rest.
+
+- Hold **Ctrl** and scroll up or down over a diagram to zoom around the pointer. Ctrl+scroll outside a diagram controls page zoom.
+- Use **Reset View** to restore the diagram's starting scale and scroll position.
+- Press **Ctrl+0** while the pointer is over a diagram or its controls to reset its zoom to **1×** and its scroll position to the top-left. No click is required. Outside diagrams, Ctrl+0 keeps its normal page zoom behavior.
+- Press the **arrow keys** without modifiers while hovering over a diagram or its controls to pan by up to **50 pixels** per press. Hold a key to repeat. No click is required. At a diagram boundary or outside diagrams, normal page keyboard behavior applies. Shortcuts leave editable controls unaffected.
+- PDF export fits the whole diagram to the printable page independently of the preview's zoom and scroll. A very wide diagram can have smaller labels on an A4 page.
+
+The [sample document](../markdown_test.md) includes wide and compact diagrams for comparing the behavior.
+
+## Priority bars and roadmaps
+
+Both Markdown and Compatibility views render these fenced blocks under any heading. Each fence contains a JSON array with one object per row. Priority labels and milestone IDs must be unique within their block. Invalid blocks remain readable as code.
+
+```priority-bars
+[
+  { "label": "Planning", "rating": "High", "level": 3 },
+  { "label": "Review", "rating": "Very high", "level": 4 }
+]
+```
+
+The `level` field fills one to five segments. Compatibility maps flattened Low, Medium, High, Very high, and Critical ratings to levels 1 through 5.
+
+```roadmap
+[
+  { "id": "M0", "title": "Plan", "description": "Agree on scope and owners." },
+  { "id": "M1", "title": "Review", "description": "Collect feedback on the first draft." }
+]
+```
+
+## Preview modes
+
+**Markdown** renders the document as authored. **Compatibility** restores recognizable numbered headings, priority bars, and milestone rows and removes stray exported Mermaid CSS while preserving text that follows it. The reader selects Compatibility automatically when it detects clear signs of flattening. **Plain text** preserves line breaks, blank lines, and punctuation.
+
+For diagrams, matrices, or table columns missing from a flattened export, re-export the source with the figure, Mermaid definition, or explicit table delimiters.
+
+
+## Shortcut behavior
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+0 | Reset the hovered diagram to its default zoom (1×) and return its viewport to the top-left, matching the existing Reset View button. |
+| Up arrow | Scroll the diagram viewport upward by up to 50 pixels when content is available above. |
+| Down arrow | Scroll the diagram viewport downward by up to 50 pixels when content is available below. |
+| Left arrow | Scroll the diagram viewport left by up to 50 pixels when content is available to the left. |
+| Right arrow | Scroll the diagram viewport right by up to 50 pixels when content is available to the right. |
+
+Arrow directions describe movement through the diagram, consistent with the
+existing pan buttons: Right reveals content farther to the right, and Down
+reveals content farther below. Panning does not change zoom.
+
+## Activation and boundaries
+
+- Treat the whole Mermaid wrapper, including its viewport and controls, as the
+  hover area, consistent with the existing Ctrl+scroll behavior.
+- Affect only the diagram currently under the pointer. Moving to another diagram
+  immediately changes the shortcut target; leaving all diagrams disables these
+  shortcuts.
+- Handle Ctrl+0 with Control pressed and no Alt, Shift, or Windows/Meta modifier.
+  Handle arrow keys without modifiers, preserving modified keyboard shortcuts.
+- Ignore shortcuts when the keyboard event originates in an input, textarea,
+  select, or editable content.
+- Consume Ctrl+0 over a diagram so WebView2 does not reset page zoom as well.
+  Outside diagrams, preserve the normal page shortcut.
+- Consume an arrow key only when the hovered diagram can move in that direction.
+  At a boundary, or when the diagram fits without scrolling, preserve normal page
+  keyboard behavior. Clamp movement to the available scroll range.
+- Holding an arrow key uses normal keyboard repeat. Stop targeting a diagram when
+  the pointer leaves it or the window loses focus; require a fresh pointer hover
+  after focus returns.
+
+## PDF export
+
+Click PDF to export the current preview to `markdown-export-YYYY-MM-DD.pdf`. LTR prose and tables are selectable; RTL text is rasterized to preserve shaping and is not generally selectable. Code and diagrams are rasterized. Export fits diagrams independently of preview zoom. Persian italics may render upright.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| "No content to export" | No document is open — open a `.md` file first |
+| Export fails to start | `libs/jspdf.umd.min.js` or `libs/html2canvas.min.js` is missing from the output directory |
+| Persian text renders as boxes or Latin fallback | `fonts/Vazir.ttf` was not found in the output directory — confirm `Web/**` is being copied (`PreserveNewest`) |
+| Diagrams missing or blank | html2canvas failed on that node; the console logs the error and a `[Diagram]` placeholder is inserted |
+
+## Privacy
+
+All processing happens locally in the WebView2 process. Document content is never
+uploaded, and the export path makes no network requests at all — every library is
+loaded from `Web/libs/`.
+
+## Getting started
+
+See the [latest release](https://github.com/Arman-Sadeghi-2003/Markdown-reader/releases/latest) and [sample document](../markdown_test.md). Use LTR, RTL or Auto to select direction; use Back, Forward and Document to navigate links and return to the local file. External links may require network access. Code blocks have copy buttons; wide tables scroll horizontally.
