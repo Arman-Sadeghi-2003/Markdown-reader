@@ -24,7 +24,7 @@ the viewer.
 
 The app ships this one palette. A five-theme switcher carried over from the
 browser-only build was removed as dead code — see
-[docs/archive/LEGACY_ISSUES.md](docs/archive/LEGACY_ISSUES.md) #25.
+[docs/archive/LEGACY_ISSUES.md](archive/LEGACY_ISSUES.md) #25.
 
 ## Extending
 

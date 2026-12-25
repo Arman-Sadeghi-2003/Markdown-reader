@@ -32,7 +32,7 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 - Added offline preview for document-relative images and a visible fallback for unavailable figures.
 - Preserved document figures, priority bars, and milestone rows in PDF export. Added continuation headers to RTL tables and improved pagination for both text directions.
 - Automatically select Compatibility view when a document has recognizable flattened-export formatting.
-- Documented supported source formats and figure placement in the [document format guide](docs/document-format.md).
+- Documented supported source formats and figure placement in the [document format guide](docs/USER_GUIDE.md).
 
 ## 2.0.0.0 (2026-11-17)
 

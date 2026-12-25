@@ -180,10 +180,10 @@ Button state restored
 Persian/Arabic text needs an embedded font — jsPDF's built-in Helvetica cannot render
 it. `loadPersianFont()`:
 
-1. Fetches `fonts/Vazir.ttf` over XHR as an `ArrayBuffer`.
+1. Fetches the bundled regular and bold Vazir font files over XHR as `ArrayBuffer` values.
 2. Converts it to base64 (`arrayBufferToBase64`).
 3. Registers regular and bold faces through a jsPDF `addFonts` event handler: `addFileToVFS` +
-   `addFont('Vazir.ttf', 'Vazir', 'normal')`.
+   `addFont` for the regular and bold faces.
 
 The result is cached in the `persianFontLoaded` flag, so the cost is paid once per
 session. If the font can't be loaded the function warns and returns without throwing —
