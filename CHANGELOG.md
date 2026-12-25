@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Reorganized all 35 historical issues in `docs/issue-bug.md` into five tables by type, keeping the priority table and its links intact.
+- Documented proposals for document translation, brief generation, and text to speech in the project overview.
 - Added a Windows download link and a sample document link near the top of the README.
 
 ## 3.0.3.0 (2026-12-14)

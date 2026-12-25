@@ -9,6 +9,12 @@ PDF export.
 - **Version**: 3.0.3.0
 - **Current branch**: `desktop` (other branches: `main`, `API`, `local`)
 
+## Proposed features
+
+- **Translation agent.** Translate the open document into a language the reader chooses, using the reader’s own API key.
+- **Briefing agent.** Use the reader’s own API key to generate a short summary of the document’s main points.
+- **Text to speech.** Read the open document aloud.
+
 ## Architecture
 
 The app is a thin WPF shell hosting a WebView2 control. All rendering, styling and
