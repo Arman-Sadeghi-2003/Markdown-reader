@@ -40,6 +40,7 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 - [Development](docs/DEVELOPMENT.md)
 - [Issue and feature register](docs/ISSUE_FEATURE_REGISTER.md)
 - [Proposed translation design](docs/design/TRANSLATION_SYSTEM_DESIGN.md)
+- [Translation implementation plan](docs/planing/translation-feature-implementation.md)
 - [Historical issues](docs/archive/LEGACY_ISSUES.md)
 
 ## Proposed features

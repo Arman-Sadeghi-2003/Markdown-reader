@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Reviewed the translation design against 3.0.3.1 and added a phased implementation plan, release gates, and checklist linked from the README.
+
 ## 3.0.3.1 (2026-12-26)
 
 - Updated the project, assembly, and file versions and the release documentation to 3.0.3.1.
