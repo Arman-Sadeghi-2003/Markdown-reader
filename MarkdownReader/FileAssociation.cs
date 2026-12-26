@@ -1,154 +1,163 @@
 ﻿using Microsoft.Win32;
 using System.IO;
+using System.Runtime.InteropServices;
 
 namespace MarkdownReader;
 
-/// <summary>
-/// Registers / unregisters the .md file association so double-clicking
-/// a .md file in Windows Explorer opens this application.
-///
-/// Call FileAssociation.Register() once (e.g. on first launch or from an installer).
-/// </summary>
-public static class FileAssociation
+internal enum AssociationScope { Undecided, Declined, Legacy, MarkdownOnly, All }
+
+internal sealed class FileAssociation(RegistryKey root)
 {
-    private const string ProgId     = "MarkdownReader.md";
-    private const string Extension  = ".md";
-    private const string FriendlyName = "Markdown File";
+    internal static readonly IReadOnlyList<string> Extensions =
+        Array.AsReadOnly(new[] { ".md", ".markdown", ".mdown", ".mkd" });
 
-    private const string SettingsKey  = @"SOFTWARE\MarkdownReader";
-    private const string ConsentValue = "FileAssociationConsent";
-    private const string RegisteredPathValue = "RegisteredExePath";
+    private const string ProgId = "MarkdownReader.md";
+    private const string AppName = "Markdown Reader";
+    private const string Settings = @"SOFTWARE\MarkdownReader";
+    private const string Capabilities = Settings + @"\Capabilities";
+    private const string RegisteredApps = @"SOFTWARE\RegisteredApplications";
+    private const string Classes = @"SOFTWARE\Classes\";
+    private const string Version = "RegistrationVersion";
+    private const string RegisteredPath = "RegisteredExePath";
+    private const int CurrentVersion = 2;
 
-    /// <summary>
-    /// What the user has already decided: true to associate, false to leave the
-    /// system alone, null if they have never been asked.
-    /// </summary>
-    public static bool? GetConsent()
+    internal AssociationScope ReadScope()
     {
-        try
+        using var settings = root.OpenSubKey(Settings);
+        return settings?.GetValue("MarkdownAssociationScope") switch
         {
-            using var key = Registry.CurrentUser.OpenSubKey(SettingsKey);
-            return key?.GetValue(ConsentValue) is int value ? value != 0 : null;
-        }
-        catch
-        {
-            return null;
-        }
+            "All" => AssociationScope.All,
+            "MarkdownOnly" => AssociationScope.MarkdownOnly,
+            "Declined" => AssociationScope.Declined,
+            _ => settings?.GetValue("FileAssociationConsent") switch
+            {
+                1 => AssociationScope.Legacy,
+                0 => AssociationScope.Declined,
+                _ => AssociationScope.Undecided
+            }
+        };
     }
 
-    public static void SetConsent(bool granted)
+    // Keep ownership on one worker thread while the UI dispatcher shows the prompt.
+    private T WithRegistrationLock<T>(Func<T> operation)
     {
+        using var mutex = new Mutex(false, "MarkdownReader.FileAssociations",
+            new NamedWaitHandleOptions { CurrentUserOnly = true, CurrentSessionOnly = false });
         try
         {
-            using var key = Registry.CurrentUser.CreateSubKey(SettingsKey);
-            key.SetValue(ConsentValue, granted ? 1 : 0, RegistryValueKind.DWord);
+            mutex.WaitOne();
         }
-        catch
+        catch (AbandonedMutexException)
         {
-            // Non-fatal: worst case we ask again next launch
+            // The previous process exited. This thread now owns the mutex.
         }
+        try { return operation(); }
+        finally { mutex.ReleaseMutex(); }
     }
 
-    /// <summary>
-    /// Re-applies the association only when the user has already agreed to it and
-    /// the executable has moved since. Registering on every launch would silently
-    /// take the file type back from whatever the user has since chosen.
-    /// </summary>
-    public static void RefreshIfConsented()
+    internal bool Configure(string? exePath, Func<AssociationScope, bool> ask) =>
+        WithRegistrationLock(() =>
+        {
+            var scope = ReadScope();
+            bool accepted = false;
+            if (scope is AssociationScope.Undecided or AssociationScope.Legacy)
+            {
+                accepted = ask(scope);
+                Remember(accepted ? AssociationScope.All :
+                    scope == AssociationScope.Legacy ? AssociationScope.MarkdownOnly : AssociationScope.Declined);
+            }
+            Refresh(exePath);
+            return accepted && exePath != null;
+        });
+
+    internal void Remember(AssociationScope scope)
     {
-        if (GetConsent() != true) return;
-
-        try
-        {
-            var exePath = CurrentExePath();
-            if (exePath is null) return;
-
-            using var key = Registry.CurrentUser.OpenSubKey(SettingsKey);
-            var registeredPath = key?.GetValue(RegisteredPathValue) as string;
-
-            if (!string.Equals(registeredPath, exePath, StringComparison.OrdinalIgnoreCase))
-                Register();
-        }
-        catch
-        {
-            // Non-fatal: association is a convenience, not a requirement
-        }
+        using var settings = root.CreateSubKey(Settings);
+        settings.SetValue("MarkdownAssociationScope", scope.ToString());
     }
 
-    /// <summary>
-    /// Path to register in the shell command.
-    ///
-    /// Under `dotnet run` the host process is dotnet.exe, and registering that would
-    /// write a command that cannot open the viewer. In that case we look for the
-    /// build's own apphost next to the assembly instead, and give up rather than
-    /// register something wrong.
-    /// </summary>
-    private static string? CurrentExePath()
+    internal void Refresh(string? exePath)
     {
-        var processPath = Environment.ProcessPath;
+        var scope = ReadScope();
+        if (exePath is null || scope is AssociationScope.Declined or AssociationScope.Undecided)
+            return;
 
-        if (processPath is not null &&
-            !Path.GetFileNameWithoutExtension(processPath)
-                 .Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+        using var settings = root.CreateSubKey(Settings);
+        var all = scope == AssociationScope.All;
+        var count = all ? Extensions.Count : 1;
+        if (Equals(settings.GetValue(Version), CurrentVersion) &&
+            Equals(settings.GetValue("RegisteredExtensionCount"), count) &&
+            string.Equals(settings.GetValue(RegisteredPath) as string, exePath, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        using var handler = root.CreateSubKey(Classes + ProgId);
+        handler.SetValue("", "Markdown File");
+        using var icon = handler.CreateSubKey("DefaultIcon");
+        icon.SetValue("", $"\"{exePath}\",0");
+        using var command = handler.CreateSubKey(@"shell\open\command");
+        command.SetValue("", $"\"{exePath}\" \"%1\"");
+
+        using var capabilities = root.CreateSubKey(Capabilities);
+        capabilities.SetValue("ApplicationName", AppName);
+        capabilities.SetValue("ApplicationDescription", "Read Markdown documents.");
+        using var formats = capabilities.CreateSubKey("FileAssociations");
+        foreach (var extension in Extensions.Take(count))
         {
-            return processPath;
+            using var candidates = root.CreateSubKey(Classes + extension + @"\OpenWithProgids");
+            candidates.SetValue(ProgId, Array.Empty<byte>(), RegistryValueKind.None);
+            formats.SetValue(extension, ProgId);
         }
+        using var apps = root.CreateSubKey(RegisteredApps);
+        apps.SetValue(AppName, Capabilities);
+        settings.SetValue(RegisteredPath, exePath);
+        settings.SetValue("RegisteredExtensionCount", count);
+        settings.SetValue(Version, CurrentVersion);
+        NotifyShell();
+    }
 
-        var appHost = Path.Combine(
-            AppContext.BaseDirectory,
-            Path.GetFileNameWithoutExtension(
-                System.Reflection.Assembly.GetEntryAssembly()?.Location ?? string.Empty) + ".exe");
+    internal void Unregister(string? exePath) => WithRegistrationLock(() =>
+    {
+        using var ownership = root.OpenSubKey(Settings);
+        var owner = ownership?.GetValue(RegisteredPath) as string;
+        if (exePath == null || (owner != null && !string.Equals(owner, exePath, StringComparison.OrdinalIgnoreCase)))
+            return false;
 
+        foreach (var extension in Extensions)
+        {
+            using var candidates = root.OpenSubKey(Classes + extension + @"\OpenWithProgids", true);
+            candidates?.DeleteValue(ProgId, false);
+        }
+        using var legacy = root.OpenSubKey(Classes + ".md", true);
+        if (Equals(legacy?.GetValue(""), ProgId))
+            legacy!.DeleteValue("", false);
+
+        using var apps = root.OpenSubKey(RegisteredApps, true);
+        if (Equals(apps?.GetValue(AppName), Capabilities))
+            apps!.DeleteValue(AppName, false);
+
+        root.DeleteSubKeyTree(Classes + ProgId, false);
+        root.DeleteSubKeyTree(Capabilities, false);
+        using var settings = root.OpenSubKey(Settings, true);
+        foreach (var name in new[] { "FileAssociationConsent", "MarkdownAssociationScope", RegisteredPath,
+                                     Version, "RegisteredExtensionCount" })
+            settings?.DeleteValue(name, false);
+        NotifyShell();
+        return true;
+    });
+
+    internal static string? CurrentExePath()
+    {
+        var path = Environment.ProcessPath;
+        if (path != null && !string.Equals(Path.GetFileNameWithoutExtension(path), "dotnet",
+                                           StringComparison.OrdinalIgnoreCase))
+            return path;
+
+        var appHost = Path.ChangeExtension(typeof(FileAssociation).Assembly.Location, ".exe");
         return File.Exists(appHost) ? appHost : null;
     }
 
-    public static void Register()
-    {
-        try
-        {
-            var exePath = CurrentExePath();
-            if (exePath is null) return;   // running under a host we cannot register
+    private static void NotifyShell() => SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
 
-            // 1. Create ProgID key
-            using var progKey = Registry.CurrentUser.CreateSubKey(
-                $@"SOFTWARE\Classes\{ProgId}");
-            progKey.SetValue("", FriendlyName);
-
-            using var iconKey = progKey.CreateSubKey("DefaultIcon");
-            iconKey.SetValue("", $"\"{exePath}\",0");
-
-            using var openKey = progKey.CreateSubKey(@"shell\open\command");
-            openKey.SetValue("", $"\"{exePath}\" \"%1\"");
-
-            // 2. Map extension to ProgID
-            using var extKey = Registry.CurrentUser.CreateSubKey(
-                $@"SOFTWARE\Classes\{Extension}");
-            extKey.SetValue("", ProgId);
-
-            // 3. Remember what we registered, so a moved executable can be spotted
-            using var settings = Registry.CurrentUser.CreateSubKey(SettingsKey);
-            settings.SetValue(RegisteredPathValue, exePath);
-
-            // 4. Notify Windows shell about the change
-            SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero);
-        }
-        catch
-        {
-            // Non-fatal: association is a convenience, not a requirement
-        }
-    }
-
-    public static void Unregister()
-    {
-        try
-        {
-            Registry.CurrentUser.DeleteSubKeyTree(
-                $@"SOFTWARE\Classes\{ProgId}", throwOnMissingSubKey: false);
-        }
-        catch { }
-    }
-
-    [System.Runtime.InteropServices.DllImport("shell32.dll")]
-    private static extern void SHChangeNotify(
-        uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+    [DllImport("shell32.dll")]
+    private static extern void SHChangeNotify(uint eventId, uint flags, IntPtr item1, IntPtr item2);
 }

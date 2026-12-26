@@ -1,13 +1,13 @@
 # Markdown Reader — User Guide
 
-Application baseline: 3.0.3.0; source commit `f058b5cc34e0646824af027c6f5eb96379b5dcb4`. Status: current implementation unless explicitly marked proposed.
+Application baseline: 3.0.3.1. Status: current implementation unless explicitly marked proposed.
 
 ## Opening a file
 
 Open `.md`, `.markdown`, `.mdown`, `.mkd`, or `.txt` documents in three ways.
 
-1. **Double-click a `.md` file in Explorer** — the app registers a `MarkdownReader.md`
-   ProgID under `HKCU\SOFTWARE\Classes` on first launch.
+1. **Explorer** — accept the first-launch prompt to add Markdown Reader to **Open with** for the four Markdown extensions. To open one of them by double-click, choose Markdown Reader for that extension in **Settings → Apps → Default apps**. The app offers to open Settings after registration.
+   Opening several documents at first launch shows one consent prompt across the reader windows. Earlier declines are remembered. If you previously accepted for `.md`, you can add the other three formats or keep only `.md`. Open `.txt` using either method below.
 2. **Drag & drop** onto the window (a drop overlay appears while dragging).
 3. **Open File** button in the title bar.
 

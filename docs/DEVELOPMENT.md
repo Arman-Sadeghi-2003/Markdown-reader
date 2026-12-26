@@ -1,6 +1,6 @@
 # Markdown Reader — Development
 
-Application baseline: 3.0.3.0; source commit `f058b5cc34e0646824af027c6f5eb96379b5dcb4`. Status: current implementation unless explicitly marked proposed.
+Application baseline: 3.0.3.1. Status: current implementation unless explicitly marked proposed.
 
 ## Build & run
 
@@ -84,3 +84,11 @@ DevTools are available in Debug builds, disabled in Release. The tracked [sample
 ## Documentation and release governance
 
 Follow [AGENTS.md](../AGENTS.md); update affected documentation and [CHANGELOG.md](../CHANGELOG.md) under Unreleased. Record newly verified issues only after explicit developer approval in [the register](ISSUE_FEATURE_REGISTER.md). The repository is licensed under [AGPL-3.0](../LICENSE). Automated test infrastructure and additional packaging procedures are not established by this document.
+
+## Windows file associations
+
+Run `dotnet run --project tests/Associations/Associations.csproj` on Windows. The suite covers uninstalling an older copy after a move and two concurrent startup requests with both possible consent answers. The test exercises the registration code under a unique temporary HKCU subtree and removes it afterward.
+
+For release validation, use a disposable Windows profile. Set another editor as the default for `.md`, accept registration, and open a file of each Markdown type through Explorer. Select Markdown Reader as the default for `.mkd` alone and verify double-click behavior for both extensions. Repeat with a declined prompt and with a previous version that had registered `.md`.
+
+Installer sources are outside this repository. A per-user uninstaller should run `MarkdownReader.exe --unregister-file-associations` as the registering user before deleting the executable, wait for exit code zero, and verify Explorer cleanup. When another executable owns the registration, cleanup exits successfully and preserves that copy's associations. Installation should leave registration to the application's consent flow.

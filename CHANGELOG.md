@@ -4,6 +4,14 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+## 3.0.3.1 (2026-12-26)
+
+- Updated the project, assembly, and file versions and the release documentation to 3.0.3.1.
+
+- Fixed IFR-002 and IFR-003. Cleanup from an older executable now preserves the active copy's associations, and simultaneous first launches share one consent prompt. Added Windows regression coverage and documented ownership, consent coordination, and validation.
+
+- Implemented IFR-001. Markdown Reader can now appear in Open with and Default Apps for all four Markdown extensions after consent. Upgrades preserve earlier choices. Added per-user uninstall cleanup, Windows registry regression checks, and updated the README, user guide, architecture, development procedures, and issue record.
+
 - Registered approved finding IFR-001 for missing Windows Explorer associations for `.markdown`, `.mdown`, and `.mkd`, and linked GitHub issue #4. No application behavior changed.
 
 - Consolidated documentation into architecture, user and development guides; relocated the proposed translation design and archived historical issues. Updated documentation references and agent instructions without changing application code.
