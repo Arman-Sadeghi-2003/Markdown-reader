@@ -17,7 +17,7 @@ Baseline evidence: [Architecture](../ARCHITECTURE.md), [User Guide](../USER_GUID
 
 ## 2. Scope and release boundaries
 
-MVP: English/Persian in both directions, Azure Text Translation F0, provider-independent contracts, headings, prose, lists, tables, links, alt text, original/translated preview, cancellation, session cache, PDF export and separate Markdown save. Other provider-supported languages may be enabled after script/font checks. Unsupported constructs remain intact and are reported. Advanced release: structured fences, supported Mermaid labels, persistent cache, native ONNX provider and side-by-side view. Google and Ollama are optional later adapters, not dependencies of the MVP.
+MVP: provider-driven multilingual translation with English ↔ Persian as mandatory primary quality-assurance pairs, Azure Text Translation F0, provider-independent contracts, headings, prose, lists, tables, links, alt text, original/translated preview, cancellation, session cache, PDF export and separate Markdown save. From the first release, expose all provider-supported language pairs qualified by the application release gates in section 9; do not hardcode an English/Persian-only selector. The exact shipping catalog is determined by evidence, not a promised language count. Unsupported constructs remain intact and are reported. Advanced release: structured fences, supported Mermaid labels, persistent cache, native ONNX provider and side-by-side view. Google and Ollama are optional later adapters, not dependencies of the MVP.
 
 Non-goals: editing the source, OCR or translating pixels in figures, translating executable code, autonomous agents, automatic cloud fallback, hosting a shared API key, promising unlimited cloud service, and repairing missing structure in flattened exports. Full-document means all eligible readable text, with explicit coverage reporting for excluded elements.
 
@@ -116,17 +116,25 @@ Priority bars: parse JSON with strict schema, translate label and human-readable
 
 Mermaid: phase-gated allowlist beginning with explicit quoted flowchart node labels and edge labels. Preserve graph direction, node IDs, topology, classes, styles, directives and links. Parse with the bundled Mermaid version, compare extracted topology where supported and render in strict mode. Unsupported diagram types or ambiguous syntax remain unchanged with coverage warning. Never use regex-only global replacement. Figures are not OCR-translated. Diagram zoom/pan lifecycle remains unchanged; existing keyboard controls must pass regression tests.
 
-## 9. Language and Persian support
+## 9. Multilingual support and language qualification
 
 Use canonical BCP 47 tags internally, provider-specific mapping at adapters (`fa` for Persian). Auto detection is not equivalent to existing script-direction detection; resolve document language from provider detection or explicit user choice, with mixed-language segments handled only where supported. Do not send text for cloud detection before consent. For low-confidence or mixed inputs, request explicit source language. Same-language requests return original without charge.
 
 Set translated preview language and direction from target metadata, with existing manual direction override retained. Preserve Unicode, ZWNJ, combining marks, Persian kaf/yeh and bidirectional isolation for embedded code and numbers. Do not globally normalize protected text. Test Persian and Arabic separately; preserve code LTR and RTL table column order. Existing RTL PDF export is rasterized, not searchable/selectable; disclose this limitation. Additional scripts require font and PDF checks before advertising support.
 
+### Provider-driven language catalog (MVP)
+
+- Discover source/target capabilities through GetSupportedLanguages and GetCapabilities, using provider metadata or a versioned offline model manifest. Normalize to BCP 47 while retaining provider-specific codes, script variants and direction metadata. Do not infer arbitrary pair support from independent source and target lists unless the provider explicitly supports that combination.
+- Intersect provider capabilities with a versioned application qualification catalog (provider/revision, language or script, pair restrictions, preview, Markdown and PDF evidence). Expose all qualified pairs from the first release; show unavailable pairs with a reason or omit them. English and Persian are mandatory, not an exclusive allowlist. Candidate coverage includes Latin, Cyrillic, Arabic, Hebrew, CJK and Indic scripts; no candidate is claimed supported before validation.
+- Refresh capabilities on explicit provider configuration/refresh, cache the last validated catalog with provenance and expiry, and handle discovery failure without inventing support. Metadata-only requests must not send document content; disclose network use and retain the existing consent boundary for document translation and detection. Revalidate selection when provider or capabilities change; reject unsupported pairs before sending text. No silent fallback.
+- Source Auto is offered only where detection is supported; resolve uncertain or unsupported detected pairs explicitly. Display searchable language names and script variants, retain one target per job, and preserve manual direction override.
+- Qualify each exposed language with representative Unicode, shaping, line breaking, font coverage, mixed-direction, Markdown round-trip and PDF visual fixtures; qualify provider pair restrictions and synthetic translation smoke cases. A failed gate disables the affected pair or language until corrected. Record evidence and limitations in the release catalog. English ↔ Persian receives the full bilingual quality gate; additional advertised pairs require documented semantic review appropriate to their risk, with no critical meaning reversals or protected-value changes. Do not equate provider availability with verified translation quality.
+
 ## 10. Azure F0 provider
 
 Use official Text Translation REST API v3.0, HTTPS POST to the configured official Translator endpoint, target language query and optional explicit source. Credentials are user-owned; regional header supplied when required by resource configuration. No shared embedded key. Restrict endpoint to approved official hosts; do not follow redirects carrying credentials. Use the text API, not paid Document Translation.
 
-Microsoft publishes F0 at 2 million characters per month [R1]. Request limit is 50,000 characters across targets and 1,000 array entries; F0 throughput limit is separately 2 million characters/hour, paced across the hour [R2]. Unicode code points, not UTF-16 code units, are the billing basis [R3]. Persian `fa` is supported [R4]. Account availability, region and eligibility must be verified by user; free tier is not a promise of availability in every jurisdiction.
+Microsoft publishes F0 at 2 million characters per month [R1]. Request limit is 50,000 characters across targets and 1,000 array entries; F0 throughput limit is separately 2 million characters/hour, paced across the hour [R2]. Unicode code points, not UTF-16 code units, are the billing basis [R3]. Persian `fa` is supported [R4]. Discover the current multilingual text-translation catalog and pair capabilities from official provider metadata; verify the selected API version and metadata contract at T0. Account availability, region and eligibility must be verified by user; free tier is not a promise of availability in every jurisdiction.
 
 Proposed conservative defaults: one target per job; 20,000 code points and 100 segments per batch, one concurrent request, pacing under 30,000 code points/minute, 30-second per-request timeout, two retries maximum for transient failures with jitter and Retry-After. Split at sentence boundaries, never split protected tokens or grapheme clusters. Reject a single oversized unsplittable segment. Count all submitted characters including placeholders and retries. Local monthly budget defaults to 1.8M as a safety margin; usage is an estimate, not authoritative billing. Warn at 80%, stop at budget, never switch SKU or provider automatically. Shared resource use outside app may consume quota. Timeouts may already have incurred charges; reserve budget before attempts and mark ambiguous charges conservatively.
 
@@ -192,10 +200,10 @@ No dependency version is approved by this specification. Published upstream lice
 
 | ID | Deliverable | Exit gate |
 |---|---|---|
-| T0 | Architecture approval and dependency spike | Owner approves ADRs, parser parity, Azure account feasibility and license inventory |
+| T0 | Architecture approval and dependency spike | Owner approves ADRs, parser parity, Azure account feasibility, multilingual qualification plan and license inventory |
 | T1 | Provider-neutral core and fake provider | Structural fixtures, cancellation, deterministic reconstruction pass |
-| T2 | Azure adapter | Synthetic live EN↔FA smoke test, quota and error tests, no secret leakage |
-| T3 | Viewer and exports | Original/translated toggle, RTL PDF, safe Save As, navigation regression tests |
+| T2 | Azure adapter | Dynamic catalog and pair validation, synthetic live EN↔FA and additional qualified-language smoke tests, quota and error tests, no secret leakage |
+| T3 | Viewer and exports | Original/translated toggle, qualified multilingual preview/PDF, safe Save As, navigation regression tests |
 | T4 | Cache and privacy | Session cache, optional persistent cache, expiry and isolation tests |
 | T5 | Native ONNX spike and optional provider | Tokenizer/model parity, quality, CPU and offline gates in section 11 |
 | T6 | Structured blocks and supported Mermaid | Schema/topology validation and unsupported coverage tests |
@@ -217,7 +225,8 @@ Dependencies: T0→T1→T2→T3; T4 after T1, persistent cache before its releas
 | Tokenizer mismatch | High | Reference parity tests |
 | Model tampering or license violation | High | Pinned hashes, provenance and notices |
 | Broken anchors or figures | High | Link map, asset context and export tests |
-| Persian bidi/font regressions | High | RTL fixtures and visual PDF checks |
+| Multilingual bidi/font regressions | High | Per-language/script fixtures, visual PDF checks and qualification catalog |
+| Stale or unsupported language capabilities | High | Versioned discovery, pair validation, explicit unavailable state; no silent fallback |
 | Cache leakage | High | Opt-in encrypted payload, isolation and purge |
 | Parser divergence | High | Marked parity fixtures and unsupported reporting |
 | Network outage | Medium | Bounded retry, original remains usable |
@@ -236,7 +245,7 @@ All criteria are proposed; no tests have been executed. Use synthetic fixtures, 
 | AC04 | Heading levels, list nesting, table shape and task states unchanged | AST comparison |
 | AC05 | Placeholder deletion, duplication or collision rejected | Adversarial fake |
 | AC06 | Originally resolvable internal anchors still resolve | Renderer integration |
-| AC07 | EN→FA and FA→EN supported; same-language no provider call | Integration |
+| AC07 | EN→FA and FA→EN mandatory; all qualified provider pairs selectable; same-language no translation call | Integration |
 | AC08 | Persian ZWNJ, mixed code, digits and RTL table order render correctly | Visual fixtures |
 | AC09 | No network traffic on open or offline translation | Network-denied test |
 | AC10 | Cloud calls only after matching explicit consent | Mock gateway |
@@ -270,12 +279,16 @@ All criteria are proposed; no tests have been executed. Use synthetic fixtures, 
 | AC38 | All exact dependencies and notices audited | Release checklist |
 | AC39 | Offline viewing and existing PDF export unchanged | Regression |
 | AC40 | No silent provider fallback or unapproved data transfer | End-to-end |
+| AC41 | Dynamic provider catalog handles script variants, pair restrictions, refresh, expiry and discovery failure | Mock/integration |
+| AC42 | Unsupported or unqualified pairs cannot submit text; provider changes revalidate selection; Auto requires detection capability | Integration |
+| AC43 | Each advertised language passes preview, Unicode, Markdown and PDF qualification with recorded evidence | Visual/golden fixtures |
+| AC44 | Additional advertised pairs pass documented synthetic smoke and risk-based semantic review; mandatory EN↔FA quality gate remains intact | Provider/reviewer evidence |
 
-Quality gate: proposed 100 synthetic technical segments per direction, including negation, numeric values, instructions, terminology and mixed scripts; two bilingual reviewers score adequacy and fluency 1–5. Proposed pass: at least 90% adequacy ≥4, no critical meaning reversals or changed protected values, and all structural criteria pass. Record disagreements and adjudicate. Compare Azure and ONNX independently; do not assume one passes because the other does. Human review remains necessary for consequential translations.
+Quality gate for mandatory English ↔ Persian pairs: proposed 100 synthetic technical segments per direction, including negation, numeric values, instructions, terminology and mixed scripts; two bilingual reviewers score adequacy and fluency 1–5. Proposed pass: at least 90% adequacy ≥4, no critical meaning reversals or changed protected values, and all structural criteria pass. Record disagreements and adjudicate. Compare Azure and ONNX independently; do not assume one passes because the other does. Additional pairs follow section 9 qualification and risk-based semantic review, with the evidence and limitations recorded per provider; do not claim the EN↔FA quantitative threshold for untested pairs. Human review remains necessary for consequential translations.
 
 ## 20. Approval checklist and unresolved decisions
 
-Owner must approve: Azure-first rollout and BYOK; offline worker vs in-process after spike; session-only default and persistent opt-in; Markdig parser strategy; initial language and construct scope; budget and performance targets; Save As asset policy; model download distribution; supported Mermaid subset; exact dependency versions after audit. Confirm actual source code and AGENTS.md before implementation. Register feature in `issue-feature-register.md` only after explicit approval, using its template and next available ID. Do not modify existing documents or code as part of this proposal.
+Owner must approve: Azure-first rollout and BYOK; offline worker vs in-process after spike; session-only default and persistent opt-in; Markdig parser strategy; multilingual qualification policy, initial qualified catalog and construct scope; budget and performance targets; Save As asset policy; model download distribution; supported Mermaid subset; exact dependency versions after audit. Confirm actual source code and AGENTS.md before implementation. Register feature in `../ISSUE_FEATURE_REGISTER.md` only after explicit approval, using its template and next available ID. Do not modify existing documents or code as part of this proposal.
 
 ## 21. External verification references
 

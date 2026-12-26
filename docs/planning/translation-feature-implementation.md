@@ -1,6 +1,6 @@
 # Document translation implementation plan
 
-**Status: proposed.** Reviewed against Markdown Reader 3.0.3.1. The design fits the existing host/viewer split. The first release is feasible enough to prototype, conditional on parser parity, access to a suitable Azure account, and bilingual quality review. Native inference has a separate feasibility gate. This review covers repository integration. Provider availability, model quality, licensing and performance still need verification against the exact release candidates. [Design and acceptance criteria](../design/TRANSLATION_SYSTEM_DESIGN.md)
+**Status: proposed.** Reviewed against Markdown Reader 3.0.3.1. The design fits the existing host/viewer split. The first release is feasible enough to prototype, conditional on parser parity, access to a suitable Azure account, and multilingual qualification with primary English ↔ Persian quality review. Native inference has a separate feasibility gate. This review covers repository integration. Provider availability, model quality, licensing and performance still need verification against the exact release candidates. [Design and acceptance criteria](../design/TRANSLATION_SYSTEM_DESIGN.md)
 
 ## What the current application provides
 
@@ -18,12 +18,14 @@ The MVP requires T0 through T3 and the session-cache portion of T4. Start sessio
 
 ### T0 — Approve scope and prove the integration points
 
-1. Confirm English ↔ Persian, user-owned Azure credentials, session cache defaults, eligible constructs, usage budget, Save As asset policy and the acceptance thresholds in the design. Register the feature after implementation approval.
-2. Build a bilingual corpus with duplicate headings, fragments, mixed scripts, tables, task lists, fences, figures, reference links and flattened exports. Run Markdig source-span probes against the bundled Marked rendering. Record safe constructs and exclusions.
-3. Verify current Azure language support, account availability, endpoint, terms, pricing and quota for the intended resource. Audit exact package versions, transitive dependencies, redistribution rights and notices against the design references.
+1. Confirm provider-driven multilingual MVP, mandatory English ↔ Persian QA, language/pair qualification policy, user-owned Azure credentials, session cache defaults, eligible constructs, usage budget, Save As asset policy and the acceptance thresholds in the design. Register the feature after implementation approval.
+2. Build a multilingual structural corpus with mandatory English/Persian cases and representative additional scripts with duplicate headings, fragments, mixed scripts, tables, task lists, fences, figures, reference links and flattened exports. Run Markdig source-span probes against the bundled Marked rendering. Record safe constructs and exclusions.
+3. Verify current Azure language catalog, pair restrictions, detection capability, metadata/API version, account availability, endpoint, terms, pricing and quota for the intended resource. Audit exact package versions, transitive dependencies, redistribution rights and notices against the design references.
 4. Proceed when the owner accepts the scope and evidence. If a construct fails parity, document the exclusion and its effect on coverage before approving the MVP.
 
 ### T1 — Build and test the core with a fake provider
+
+Include provider capability and language discovery contracts, BCP 47 mappings, a versioned qualification catalog, pair validation, refresh/expiry and unavailable-state tests. Fake providers must exercise asymmetric pairs, script variants and unsupported detection.
 
 1. Add host-owned session, plan, segment, provider, result, error and variant contracts. Bind each operation to source hash, document ID, revision, provider and options. Cancel superseded work. Publish only a fully validated result for the active viewer.
 2. Extract visible prose, headings, lists, table cells, link labels and alt text. Preserve code, identifiers, destinations, numbers, math, raw HTML and front matter. Plan non-overlapping edits, escape replacements for their context and apply in reverse offset order. Handle plain text separately. Keep compatibility translation gated on normalized-copy parity.
@@ -32,17 +34,17 @@ The MVP requires T0 through T3 and the session-cache portion of T4. Start sessio
 
 ### T2 — Integrate Azure and control usage
 
-1. Add a reusable host-side HTTP adapter with approved HTTPS endpoints, credential-safe redirect handling, user-scoped credential storage, rotation and removal. Start with one target. Resolve uncertain source language explicitly and short-circuit known same-language requests.
+1. Add a reusable host-side HTTP adapter with approved HTTPS endpoints, credential-safe redirect handling, user-scoped credential storage, rotation and removal. Start with one target. Discover and cache provider capabilities without sending document text, intersect with the qualification catalog, and reject unsupported pairs before translation. Resolve uncertain source language explicitly and short-circuit known same-language requests.
 2. Before network activity, show eligible coverage, exclusions and estimated uncached characters. Bind consent to document revision, provider and target. Include language detection in this rule. Use a separately consented synthetic configuration check.
 3. Count Unicode code points, split at safe sentence/grapheme boundaries and pace batches within verified limits. Implement the proposed 20,000-code-point/100-segment batch caps, one in-flight request and 1.8M monthly local budget subject to T0 approval. Reserve usage before every attempt and retain ambiguous timeout charges. Keep budget accounting independent of optional translation persistence.
-4. Mock authentication errors, quota exhaustion, Retry-After, transient errors, cancellation and malformed results. Bound retries and total duration. Check that logs, bridge payloads and cache contain no credentials. Gate on an explicitly consented synthetic live test in each direction and successful no-network viewing.
+4. Mock authentication errors, quota exhaustion, Retry-After, transient errors, cancellation and malformed results. Bound retries and total duration. Check that logs, bridge payloads and cache contain no credentials. Gate on an explicitly consented synthetic live test in each mandatory EN↔FA direction, smoke cases for additional advertised pairs, and successful no-network viewing.
 
 ### T3 — Connect the viewer, export and Save As
 
-1. Add accessible Translate controls, source/target/provider selection, coverage, progress, cancel and retry. Keep reading responsive. Validate message schema, size, origin and active operation on both request and reply. Keep existing CSP and sanitizer behavior.
-2. Toggle original and completed translation locally. Apply target language and direction while retaining manual override. Verify Persian ZWNJ, combining marks, embedded LTR code, table order, keyboard navigation and screen reader labels.
+1. Add accessible Translate controls, searchable provider-driven source/target selection (all qualified pairs, Auto only when supported), coverage, progress, cancel and retry. Keep reading responsive. Validate message schema, size, origin and active operation on both request and reply. Keep existing CSP and sanitizer behavior.
+2. Toggle original and completed translation locally. Apply target language and direction while retaining manual override. Verify Persian ZWNJ, combining marks, embedded LTR code, table order, keyboard navigation and screen reader labels. Qualify additional languages from the first release using script, shaping, font, line-breaking, Markdown and PDF fixtures; disable failing pairs and retain evidence.
 3. Export the active validated variant through the existing PDF snapshot path after assets settle. Include target language in the filename and disclose rasterized RTL text. Save translated Markdown as UTF-8 via atomic Save As, reject source aliases and confirm replacement of existing destinations. Apply the approved asset-copy or rebasing policy.
-4. Test switching files during translation, returning from an external page, zoomed diagrams, missing figures, cross-directory saves and exports with network disabled. Compare source bytes and visually inspect PDFs in both directions.
+4. Test switching files during translation, returning from an external page, zoomed diagrams, missing figures, cross-directory saves and exports with network disabled. Compare source bytes and visually inspect PDFs for mandatory EN↔FA and each additional advertised language.
 
 ### T4 — Deliver caching in two increments
 
@@ -64,22 +66,22 @@ The MVP requires T0 through T3 and the session-cache portion of T4. Start sessio
 ### T7 — Extend the stable core
 
 1. Evaluate Google and Ollama separately for capability discovery, privacy, licensing, limits and quality. Reuse the provider contract and require explicit selection. Test each adapter independently with the shared conformance suite.
-2. Add side-by-side preview with independent direction, accessible focus and clear export selection. Verify switching views incurs no provider calls. Qualify additional languages with script, font, shaping and PDF fixtures.
+2. Add side-by-side preview with independent direction, accessible focus and clear export selection. Verify switching views incurs no provider calls. Extend the already multilingual MVP catalog as new provider capabilities and qualification evidence become available.
 
 ## Release evidence
 
-Use the design’s acceptance matrix as the test index. For MVP collect AC01–AC24 (AC24 for disabled cache), AC27–AC29, AC33 and AC38–AC40. Add AC25–AC26 for persistence, AC30–AC32 for structured translation and AC34–AC37 for native inference. Record test inputs, build/provider revision, expected and actual results, reviewer and disposition for each applicable criterion.
+Use the design’s acceptance matrix as the test index. For MVP collect AC01–AC24 (AC24 for disabled cache), AC27–AC29, AC33 and AC38–AC44. Add AC25–AC26 for persistence, AC30–AC32 for structured translation and AC34–AC37 for native inference. Record test inputs, build/provider revision, expected and actual results, reviewer and disposition for each applicable criterion.
 
-For each shipping provider, have two bilingual reviewers score 100 synthetic technical segments per direction, adjudicate differences and retain the results. The proposed threshold is at least 90% scoring 4/5 or higher for adequacy, zero critical meaning reversals or changed protected values, and all structural checks passing. Update the user guide, architecture, development procedures, dependency notices, issue register and changelog for the scope actually shipped.
+For each shipping provider supporting the mandatory English ↔ Persian pairs, have two bilingual reviewers score 100 synthetic technical segments per direction, adjudicate differences and retain the results. The proposed threshold is at least 90% scoring 4/5 or higher for adequacy, zero critical meaning reversals or changed protected values, and all structural checks passing. For every additional advertised pair, retain synthetic smoke and risk-based semantic review evidence plus per-language preview/Markdown/PDF qualification results; do not advertise unqualified pairs. Update the user guide, architecture, development procedures, dependency notices, issue register and changelog for the scope actually shipped.
 
 ## Implementation checklist
 
 - [ ] T0 — Approve scope, parser evidence, Azure feasibility, dependencies and asset policy.
 - [ ] T1 — Pass fake-provider structural, lifecycle, cancellation and stale-result tests.
 - [ ] T4 MVP — Verify session hits, key invalidation and disabled-cache behavior.
-- [ ] T2 — Pass consent, credential, budget, retry and bilingual Azure smoke tests.
-- [ ] T3 — Verify accessible preview, RTL PDF, safe Save As and original-file integrity.
-- [ ] MVP — Review acceptance evidence, bilingual scores and existing viewer regressions; record owner acceptance and release documentation.
+- [ ] T2 — Pass consent, credential, budget, retry, dynamic catalog/pair validation and multilingual Azure smoke tests.
+- [ ] T3 — Verify accessible multilingual preview, per-language PDF qualification, safe Save As and original-file integrity.
+- [ ] MVP — Review acceptance evidence, mandatory EN↔FA scores, qualified multilingual catalog and existing viewer regressions; record owner acceptance and release documentation.
 - [ ] T4 advanced — Verify opt-in persistence, isolation, recovery, expiry and clear.
 - [ ] T5 — Record offline parity, bundle integrity, quality and hardware benchmarks; accept or defer.
 - [ ] T6 — Pass structured-block, diagram topology, interaction and export fixtures.

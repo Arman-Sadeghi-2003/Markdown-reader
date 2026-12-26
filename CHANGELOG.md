@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Revised the proposed translation design and implementation plan for a provider-driven multilingual MVP, retaining mandatory English/Persian quality gates and adding dynamic language discovery, pair validation and per-language release qualification. Updated README scope and planning link; no application code changed.
+
 - Reviewed the translation design against 3.0.3.1 and added a phased implementation plan, release gates, and checklist linked from the README.
 
 ## 3.0.3.1 (2026-12-26)
