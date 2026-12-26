@@ -40,12 +40,12 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 - [Development](docs/DEVELOPMENT.md)
 - [Issue and feature register](docs/ISSUE_FEATURE_REGISTER.md)
 - [Proposed translation design](docs/design/TRANSLATION_SYSTEM_DESIGN.md)
-- [Translation implementation plan](docs/planing/translation-feature-implementation.md)
+- [Translation implementation plan](docs/planning/translation-feature-implementation.md)
 - [Historical issues](docs/archive/LEGACY_ISSUES.md)
 
 ## Proposed features
 
-Document translation, briefing and text to speech are proposals, not implemented features.
+Document translation, briefing and text to speech are proposals, not implemented features. The proposed translation MVP uses provider-driven multilingual language selection, with English ↔ Persian as mandatory primary QA pairs and additional languages enabled only after qualification.
 
 ## License
 
