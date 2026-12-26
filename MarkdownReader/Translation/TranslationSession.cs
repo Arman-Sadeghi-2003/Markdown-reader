@@ -1,0 +1,130 @@
+﻿namespace MarkdownReader.Translation;
+
+internal sealed record DocumentSnapshot(string Id, string Source, SourceMode Mode = SourceMode.Markdown);
+internal sealed record DocumentVariant(DocumentSnapshot Original, LanguagePair Pair, string Markdown, TranslationPlan Coverage,
+    Guid OperationId, string SourceHash, string? ProviderId, string? ProviderRevision, int CacheHits, int ChangedSegments);
+
+internal sealed class TranslationSession(PersistentCache? persistence = null)
+{
+    private SegmentCache cache = new();
+    private readonly object gate = new();
+    private DocumentSnapshot? document;
+    private CancellationTokenSource? active;
+    private DocumentVariant? variant;
+
+    internal bool PersistentEnabled => persistence?.Enabled == true;
+    internal void SetPersistence(bool enabled)
+    {
+        lock (gate) { persistence?.SetEnabled(enabled); cache = new(); }
+    }
+    internal void ClearCache()
+    {
+        lock (gate) { active?.CancelAsync(); persistence?.Clear(); cache = new(); }
+    }
+
+    internal bool ReuseEnabled { get; set; } = true;
+
+    internal DocumentSnapshot? CurrentDocument { get { lock (gate) return document; } }
+
+    internal DocumentVariant? Variant { get { lock (gate) return variant; } }
+
+    internal void SetDocument(DocumentSnapshot? next)
+    {
+        lock (gate)
+        {
+            active?.CancelAsync();
+            active = null;
+            document = next;
+            variant = null;
+        }
+    }
+
+    internal Task<DocumentVariant> TranslateAsync(ITranslationProvider provider, LanguagePair pair,
+        IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation = default, bool useCache = true)
+        => RunAsync(provider, null, pair, qualified, cancellation, useCache);
+
+    internal Task<DocumentVariant> TranslateAsync(AzureWorkflow cloud, LanguagePair pair,
+        IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation = default, bool useCache = true)
+        => RunAsync(null, cloud, pair, qualified, cancellation, useCache);
+
+    private async Task<DocumentVariant> RunAsync(ITranslationProvider? provider, AzureWorkflow? cloud,
+        LanguagePair pair, IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation, bool useCache)
+    {
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        operation.CancelAfter(TimeSpan.FromMinutes(10));
+        DocumentSnapshot original;
+        lock (gate)
+        {
+            original = document ?? throw new InvalidOperationException("No active document.");
+            active?.CancelAsync();
+            active = operation;
+        }
+        try
+        {
+            var plan = await Task.Run(() => TranslationPlan.Create(original, operation.Token), operation.Token)
+                .ConfigureAwait(false);
+            var segments = plan.Edits.Select((edit, id) => new Segment(id, edit.Text)).ToArray();
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(original.Source)));
+            pair = new(TranslationCatalog.Canonical(pair.Source), TranslationCatalog.Canonical(pair.Target));
+            if (pair.Source != pair.Target && segments.Length > 0 && !qualified.Contains(pair))
+                throw new NotSupportedException("This direction is unavailable.");
+            var scope = useCache && pair.Source != pair.Target
+                ? cloud?.CacheScope ?? (provider as ISessionCacheProvider)?.CacheScope : null;
+            var keys = scope == null ? null : plan.Edits.Select(edit => SegmentKey.Create(scope, pair, original, edit)).ToArray();
+            var disk = keys != null && persistence != null ? persistence.Read(keys) : default;
+            var ordered = new Segment[segments.Length];
+            var missing = new List<Segment>();
+            lock (gate)
+            {
+                foreach (var segment in segments)
+                {
+                    string? hit;
+                    if (keys != null && (disk.Generation != null ? disk.Hits.TryGetValue(segment.Id, out hit) :
+                        cache.TryGet(keys[segment.Id], out hit)))
+                        ordered[segment.Id] = segment with { Text = hit! };
+                    else missing.Add(segment);
+                }
+            }
+
+            var operationId = Guid.NewGuid();
+            var providerId = scope?.Provider;
+            var revision = scope?.Revision;
+            if (missing.Count > 0 && pair.Source != pair.Target)
+            {
+                if (cloud != null)
+                    provider = await cloud.AuthorizeAsync(original, pair, plan, hash, missing, operation.Token).ConfigureAwait(false);
+                var result = await TranslationBatchRunner.RunWithMetadataAsync(provider!, pair, qualified, missing,
+                    operation.Token).ConfigureAwait(false);
+                operationId = result.Id;
+                providerId = result.Provider;
+                revision = result.Revision;
+                if (scope != null && (scope.Provider != providerId || scope.Revision != revision))
+                    throw new InvalidOperationException("Provider cache identity changed during translation.");
+                foreach (var segment in result.Segments) ordered[segment.Id] = segment;
+            }
+            else if (pair.Source == pair.Target) ordered = segments;
+
+            if (scope != null && scope != (cloud?.CacheScope ?? (provider as ISessionCacheProvider)?.CacheScope))
+                throw new InvalidOperationException("Cache configuration changed during translation.");
+            var completed = new DocumentVariant(original, pair, plan.Reconstruct(original, ordered, operation.Token),
+                plan, operationId, hash, providerId, revision, segments.Length - missing.Count,
+                ordered.Count(segment => segment.Text != segments[segment.Id].Text));
+            lock (gate)
+            {
+                operation.Token.ThrowIfCancellationRequested();
+                if (active != operation || document != original) throw new OperationCanceledException();
+                if (disk.Generation != null && missing.Count > 0)
+                    persistence!.Store(disk.Generation, keys!, missing.Select(s => ordered[s.Id]));
+                else if (keys != null && disk.Generation == null)
+                    foreach (var segment in missing) cache.Add(keys[segment.Id], ordered[segment.Id].Text);
+                return variant = completed;
+            }
+        }
+        finally
+        {
+            lock (gate) if (active == operation) active = null;
+        }
+    }
+
+}

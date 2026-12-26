@@ -4,6 +4,26 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Completed T4 with optional cross-session SQLite reuse, Windows user-scoped payload encryption, 30-day expiry, bounded LRU eviction and a clear-cache action. Added mocked persistence and corruption-recovery tests, dependency notices and updated the translation guides.
+
+- Added optional, window-scoped translation reuse in memory. Full hits skip provider discovery and translation; partial hits request and reserve only missing segments. Added mocked hit, invalidation, bypass and isolation checks.
+
+- Completed the T3 offline mock workflow with English/Persian selection, consent, progress and cancellation, local variant switching, active-preview PDF export and separate Markdown Save As with referenced-image copying. Added host and headless Edge regression checks and updated the translation documentation.
+
+- Started T3 with a keyboard-accessible Translation settings dialog for managing the per-user Azure key and estimating eligible document text offline.
+
+- Added document-bound Azure consent, Windows user-scoped credential storage, persistent monthly usage reservations, cross-instance pacing and bounded retries. Validated with mocked HTTP and synthetic credentials.
+
+- Started T2 with an internal Azure Translator v3 adapter and offline HTTP contract tests for discovery, translation, incomplete replies and throttling responses. The Azure F0 region remains pending.
+
+- Completed the offline T1 core with source-span coverage, structural checks, plain-text planning, provider-qualified catalog refresh and expiry, variant provenance and lifecycle/integrity regression tests.
+
+- Connected T1 translation batches to per-window document snapshots. Added bounded paragraph reconstruction, stale-result and cancellation tests, pinned Markdig with its license notice, and updated the engineering docs and feature record.
+
+- Recorded approved translation defaults and started T1 with provider-neutral batch validation and offline fake-provider regression checks.
+
+- Started translation milestone T0 with a locked Markdig span probe, multilingual fixture, bundled-renderer parity test and Azure feasibility evidence in the implementation plan.
+
 - Revised the proposed translation design and implementation plan for a provider-driven multilingual MVP, retaining mandatory English/Persian quality gates and adding dynamic language discovery, pair validation and per-language release qualification. Updated README scope and planning link; no application code changed.
 
 - Reviewed the translation design against 3.0.3.1 and added a phased implementation plan, release gates, and checklist linked from the README.

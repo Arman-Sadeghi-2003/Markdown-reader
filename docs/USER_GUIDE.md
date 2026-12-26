@@ -13,6 +13,12 @@ Open `.md`, `.markdown`, `.mdown`, `.mkd`, or `.txt` documents in three ways.
 
 This is a read-only viewer — there is no editing pane.
 
+## Translation settings
+
+Open **Translation settings** in the title bar. With a document open, the dialog estimates eligible segments, Unicode characters and preserved source ranges from the host snapshot. The estimate runs locally. Use **Save key** to store or replace an Azure Translator key for your Windows account, or **Remove key** to delete it. Press Escape to close. For an offline trial, open a document containing **Hello world** or **Guide**, select English → Persian, then choose **Translate** and confirm for that document. The reverse direction also works. The mock translates a small sample vocabulary and reports the number of changed segments. Cancel during processing or retry in the dialog. Compatibility mode requires switching to Markdown or Plain text first.
+
+Use the **Document** selector to switch between Original and Translated. **PDF** exports the active preview; translated filenames include the target language. **Save Markdown as…** saves the translated text separately. When saving elsewhere, confirm copying referenced images or save beside the source. Conflicting image files are preserved. The offline preview operates without a key. **Reuse cached translations** is enabled by default and uses window memory. Select **Reuse encrypted translations across sessions** to keep validated results for your Windows account. Entries expire after 30 days and are pruned on cache access. Turning off cross-session reuse leaves saved entries on disk. **Clear cached translations** deletes the saved database and clears the current window’s cache. Unchecking **Reuse cached translations** bypasses reads and writes.
+
 ## Document format
 
 Use UTF-8 Markdown with standard headings and pipe-delimited tables. Put Mermaid source in a fenced `mermaid` block. For other diagrams and figures, keep the original file beside the document or in a subfolder.

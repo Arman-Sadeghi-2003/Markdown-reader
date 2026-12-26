@@ -34,6 +34,7 @@ namespace MarkdownReader
 		private string? _currentPath;
 		private string? _imageDocumentId;
 		private int _openRequest;
+		private readonly Translation.TranslationSession _translation = new(Translation.PersistentCache.ForUser());
 
 		private static readonly JsonSerializerOptions WebMessageJson = new(JsonSerializerDefaults.Web);
 		private sealed record ImageRequest(string? Type, string? DocumentId, int Id, string? Path);
@@ -48,6 +49,7 @@ namespace MarkdownReader
 			InitializeComponent();
 			Closed += (_, _) =>
 			{
+				_translation.SetDocument(null);
 				_imageDocumentId = null;
 				_openRequest++;
 			};
@@ -199,7 +201,11 @@ namespace MarkdownReader
 
 				// Only raised when a new document starts loading, never for an
 				// in-page anchor jump
-				WebView.CoreWebView2.ContentLoading += (_, _) => _freshDocument = true;
+				WebView.CoreWebView2.ContentLoading += (_, _) =>
+				{
+					_translation.SetDocument(null);
+					_freshDocument = true;
+				};
 
 				WebView.CoreWebView2.Navigate(ViewerUrl);
 			}
@@ -230,7 +236,8 @@ namespace MarkdownReader
 			if (!IsViewerLocation(e.Source) || !IsViewerPage() || _currentPath is not string path)
 				return;
 
-			ImageRequest? request;
+			if (e.WebMessageAsJson.Length > 16384) return;
+            ImageRequest? request;
 			try
 			{
 				request = JsonSerializer.Deserialize<ImageRequest>(e.WebMessageAsJson, WebMessageJson);
@@ -240,7 +247,14 @@ namespace MarkdownReader
 				return;
 			}
 
-			if (request is not { Type: "document-image", DocumentId: not null, Id: > 0, Path: not null } ||
+			if (request is { Type: "save-translation" } && request.DocumentId == _imageDocumentId &&
+                _translation.Variant is { } variant && variant.OperationId.ToString() == request.Path)
+            {
+                await SaveTranslationAsync(path, variant);
+                return;
+            }
+
+            if (request is not { Type: "document-image", DocumentId: not null, Id: > 0, Path: not null } ||
 				request.DocumentId != _imageDocumentId)
 				return;
 
@@ -344,7 +358,67 @@ namespace MarkdownReader
 
 		// ── Public API: open a file ───────────────────────────────────────────────
 
-		public async void OpenFile(string path)
+		private async void TranslationSettings_Click(object sender, RoutedEventArgs e)
+        {
+            var core = WebView.CoreWebView2;
+            var document = IsViewerPage() ? _translation.CurrentDocument : null;
+            if (document != null && core != null)
+            {
+                string mode;
+                try { mode = await core.ExecuteScriptAsync("document.getElementById('previewMode')?.value"); }
+                catch (Exception) { return; }
+                if (!IsViewerPage() || _translation.CurrentDocument != document) return;
+                if (mode == "\"compatibility\"")
+                {
+                    MessageBox.Show(this, "Select Markdown or Plain text preview to translate this document.", "Translation");
+                    return;
+                }
+                var sourceMode = mode == "\"plain\"" ? Translation.SourceMode.PlainText : Translation.SourceMode.Markdown;
+                if (document.Mode != sourceMode)
+                {
+                    document = document with { Mode = sourceMode };
+                    _translation.SetDocument(document);
+                }
+            }
+            new TranslationSettings(_translation, document) { Owner = this }.ShowDialog();
+        }
+
+        internal string? ActivePath => _currentPath;
+
+        internal void ShowTranslation(int changed)
+        {
+            var variant = _translation.Variant;
+            if (variant == null || !IsViewerPage() || variant.Original.Id != _imageDocumentId) return;
+            WebView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                type = "translation-preview", documentId = variant.Original.Id, operationId = variant.OperationId,
+                markdown = variant.Markdown, target = variant.Pair.Target, source = variant.Pair.Source,
+                changed, total = variant.Coverage.Edits.Count
+            }));
+        }
+
+        private async Task SaveTranslationAsync(string path, Translation.DocumentVariant variant)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                FileName = $"{Path.GetFileNameWithoutExtension(path)}.{variant.Pair.Target}.md",
+                InitialDirectory = Path.GetDirectoryName(Path.GetFullPath(path)),
+                Filter = "Markdown (*.md)|*.md", DefaultExt = ".md", OverwritePrompt = true
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                await Translation.MarkdownSave.SaveAsync(path, dialog.FileName, variant.Markdown,
+                    count => MessageBox.Show(this, $"Copy {count} referenced images into the destination folder?",
+                        "Save translated Markdown", MessageBoxButton.YesNo) == MessageBoxResult.Yes,
+                    () => IsViewerPage() && ReferenceEquals(variant, _translation.Variant));
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            { MessageBox.Show(this, ex.Message, "Save translated Markdown"); }
+        }
+
+        public async void OpenFile(string path)
 		{
 			if (!IsSupported(path))
 			{
@@ -357,6 +431,7 @@ namespace MarkdownReader
 				return;
 			}
 
+			_translation.SetDocument(null);
 			var openRequest = ++_openRequest;
 
 			// The page cannot be scripted yet — remember it and open on ready
@@ -400,6 +475,9 @@ namespace MarkdownReader
 			var sameDocument = string.Equals(_currentPath, path, StringComparison.OrdinalIgnoreCase);
 			_currentPath = path;
 			_imageDocumentId = Guid.NewGuid().ToString("N");
+			_translation.SetDocument(new(_imageDocumentId, markdown,
+				Path.GetExtension(path).Equals(".txt", StringComparison.OrdinalIgnoreCase)
+					? Translation.SourceMode.PlainText : Translation.SourceMode.Markdown));
 			UpdateNavigationState();
 
 			// Update title bar

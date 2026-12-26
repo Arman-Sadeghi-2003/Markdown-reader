@@ -191,6 +191,7 @@ function arrayBufferToBase64(buffer) {
 // ============================================================================
 
 async function performPDFExport(outputEl) {
+    const targetLanguage = outputEl.lang;
     let preview;
     try {
         const { jsPDF } = window.jspdf;
@@ -885,7 +886,7 @@ async function performPDFExport(outputEl) {
 
         // Generate filename with timestamp
         const timestamp = new Date().toISOString().split('T')[0];
-        const filename = `markdown-export-${timestamp}.pdf`;
+        const filename = `markdown-export${targetLanguage ? '-' + targetLanguage : ''}-${timestamp}.pdf`;
 
         // Save the PDF
         doc.save(filename);

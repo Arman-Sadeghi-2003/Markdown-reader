@@ -62,6 +62,14 @@ The solution built with zero warnings and the isolated Windows registry regressi
 - Action and resolution: A per-user named mutex serializes reading consent, prompting, saving the answer, and updating registration. Waiting occurs on a worker thread.
 - Validation: Two concurrent instances of the registration service share an isolated Windows registry subtree. With the first prompt held open, the second waits. Both acceptance and refusal produce one prompt and matching registration for every extension.
 
+### IFR-004: Provider-neutral document translation
+
+- Type and status: Feature, T1 offline core tested; T2 policy implemented and tested with mocked HTTP. Live Azure acceptance awaits region confirmation. T3 mock UI, variant switching, PDF export and separate Markdown Save As are implemented. T4 session and opt-in encrypted SQLite caching are implemented and mock-tested. Human accessibility and per-language visual qualification remain pending.
+- Area and impact: Read-only document preview and derived translation variants.
+- Evidence and expected behavior: The current viewer renders the original document. The approved plan calls for explicit translation of eligible content while preserving structure, source bytes and existing offline viewing.
+- Developer approval: Approved the proposed T0 defaults, selected Azure F0 with region pending, and requested starting T1 with the fake provider.
+- Action and validation: The host now binds batches to document sessions. Offline regression tests cover paragraph reconstruction, rejected markup, cancellation and late replies after opening another document. Document integration and release gates are tracked in the [implementation plan](planning/translation-feature-implementation.md).
+
 ## Entry template
 
 Copy this template for each approved finding or feature. Use sequential IDs such

@@ -35,6 +35,16 @@ The [project file](../MarkdownReader/MarkdownReader.csproj) copies the web asset
 
 The host retains the current path and pending request in memory. The viewer owns its mode, text direction, pending image requests, and diagram controls. File-association consent is stored under the current user's registry settings. A per-user named mutex coordinates consent, registration, and cleanup across processes. Cleanup checks the registered executable path while holding that mutex. WebView2 uses a profile under `%APPDATA%/MarkdownReader`.
 
+The host also retains a translation session for the active decoded document. The T1 core plans eligible source spans and preserves excluded ranges. It verifies parsed structure before committing a derived variant with source hash and provider provenance. Qualified provider catalogs have explicit refresh and expiry. Opening a document, loading a new page or closing the window invalidates prior work. The fake provider runs in tests. Viewer translation controls remain planned.
+
+The internal Azure v3 adapter implements metadata discovery and bounded text translation over HTTP. Its contract is exercised with mocked requests. Cloud jobs obtain document-scoped consent before dispatch. Current-user DPAPI protects credentials and a local usage ledger serializes paced attempts and accounts for retries. The native translation dialog uses an in-memory HTTP handler for the mock workflow. Validated variants are delivered to the viewer with document and operation IDs. A Save As request is checked against the active viewer, document and host-owned variant. Live Azure acceptance is pending.
+
+The native Translation settings window reads an immutable host snapshot and runs the translation planner on a worker thread. Credential management uses the per-user store. Opening the window performs no provider request.
+
+The translation session stores validated segment results in a per-window FIFO cache, bounded to 4,096 entries and one million UTF-16 payload characters. Keys include source and adjacent context hashes (up to 128 UTF-16 units on each side), provider revision, account/configuration epoch, options, language direction, mode and parser/pipeline version. The host checks qualification and revalidates the reconstructed document even on a full hit. Only current, successfully committed jobs populate the cache.
+
+The optional persistent tier uses Microsoft.Data.Sqlite.Core and the Windows system SQLite provider. A per-user mutex serializes transactions and cache resets. SQLite indexes hashed keys and stores timestamps alongside DPAPI CurrentUser ciphertext bound to each key. The 100 MiB limit applies to encrypted payload bytes. Opt-in state and the database live in `%LOCALAPPDATA%/MarkdownReader/TranslationCache`. Cache deletion is logical; metadata remains visible to the Windows user. Cache resets leave quota and credentials intact.
+
 ## Preview pipeline
 
 - **Markdown** uses Marked with GitHub Flavored Markdown and hard line breaks enabled. The heading renderer generates anchors and disambiguates repeated headings within each document.

@@ -92,3 +92,11 @@ Run `dotnet run --project tests/Associations/Associations.csproj` on Windows. Th
 For release validation, use a disposable Windows profile. Set another editor as the default for `.md`, accept registration, and open a file of each Markdown type through Explorer. Select Markdown Reader as the default for `.mkd` alone and verify double-click behavior for both extensions. Repeat with a declined prompt and with a previous version that had registered `.md`.
 
 Installer sources are outside this repository. A per-user uninstaller should run `MarkdownReader.exe --unregister-file-associations` as the registering user before deleting the executable, wait for exit code zero, and verify Explorer cleanup. When another executable owns the registration, cleanup exits successfully and preserves that copy's associations. Installation should leave registration to the application's consent flow.
+
+## Translation core checks
+
+Run `node tests/TranslationCore/viewer-export.cjs` with Node 22 and Edge installed to exercise original and translated PDF downloads in a temporary headless profile. Set `EDGE_PATH` for a non-default Edge installation.
+
+The suite also exercises opt-in persistent reuse in temporary SQLite databases, expiry with an injected clock, ciphertext and database corruption, and clearing. It uses Windows system SQLite through SQLitePCLRaw. The translation suite verifies session cache hits against HTTP counters and quota reservations, partial-miss consent estimates, credential rotation and disabled-cache bypass. It includes synthetic Azure HTTP checks using an in-memory handler and a dummy credential. No Translator account is required. Run on Windows for the DPAPI checks. The policy suite uses temporary credential and ledger files, exercises both language directions, and simulates quota exhaustion, 429, authentication failure, cancellation and ambiguous timeouts.
+
+Run `dotnet run --project tests/TranslationCore/TranslationCore.csproj` to validate provider direction filtering, reply correlation, ordering and cancellation with the offline fake. The suite also covers Markdown and plain-text reconstruction, catalog expiry and discovery failure, document reload and departure, delayed replies, and source-file integrity. Run the separate T0 renderer probe for bundled Marked fixture parity.

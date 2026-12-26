@@ -11,6 +11,8 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 
 ## Features
 
+- **Translation settings (Unreleased)** — optionally reuse encrypted translations across sessions, try an offline English/Persian translation mock, switch previews, export the active PDF and save derived Markdown. [User guide](docs/USER_GUIDE.md#translation-settings)
+
 - **Windows file associations** — choose Markdown Reader in Explorer for `.md`, `.markdown`, `.mdown`, and `.mkd`. See [Opening a file](docs/USER_GUIDE.md#opening-a-file).
 
 - **GitHub Flavored Markdown** via bundled `marked` (`gfm: true`, `breaks: true`)

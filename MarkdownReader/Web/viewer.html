@@ -165,6 +165,12 @@
       <i class="fas fa-file-pdf"></i> PDF
     </button>
 
+    <span id="translationTools" hidden>
+      <label for="variant">Document</label>
+      <select id="variant" onchange="switchVariant()"><option value="original">Original</option><option value="translated">Translated</option></select>
+      <button id="saveTranslation" onclick="saveTranslation()">Save Markdown as…</button>
+      <span id="variantStatus" role="status"></span>
+    </span>
     <div class="direction-controls">
       <button class="direction-toggle ltr-btn active" onclick="setDirection('ltr')">
         <i class="fas fa-arrow-right"></i> LTR
@@ -220,6 +226,36 @@
    * markdown-renderer.js already knows about, then calls
    * renderOutput() — exactly the same path the web version uses.
    */
+  let originalText = '', translatedVariant = null;
+  let originalDirection = 'ltr', translatedDirection = 'ltr';
+  window.chrome?.webview?.addEventListener('message', ({data}) => {
+    if (data?.type !== 'translation-preview' || data.documentId !== imageDocumentId) return;
+    if (!translatedVariant || document.getElementById('variant').value === 'original') originalDirection = currentDirection;
+    translatedVariant = data;
+    translatedDirection = data.target === 'fa' ? 'rtl' : 'ltr';
+    document.getElementById('translationTools').hidden = false;
+    document.getElementById('variant').value = 'translated';
+    document.getElementById('variantStatus').textContent = 'Offline mock · ' + data.target + ' · ' + data.changed + '/' + data.total + ' segments changed';
+    switchVariant(false);
+  });
+  function switchVariant(remember = true) {
+    if (!translatedVariant) return;
+    const translated = document.getElementById('variant').value === 'translated';
+    if (remember && translated) originalDirection = currentDirection;
+    if (remember && !translated) translatedDirection = currentDirection;
+    document.getElementById('inputArea').value = translated ? translatedVariant.markdown : originalText;
+    compatibilityPreview = null;
+    document.getElementById('output').lang = translated ? translatedVariant.target : '';
+    document.getElementById('saveTranslation').disabled = !translated;
+    document.getElementById('variantStatus').hidden = !translated;
+    const direction = translated ? translatedDirection : originalDirection;
+    setDirection(direction);
+    if (direction !== 'auto') renderOutput();
+  }
+  function saveTranslation() {
+    if (translatedVariant && document.getElementById('variant').value === 'translated')
+      window.chrome.webview.postMessage({type:'save-translation', documentId:imageDocumentId, path:translatedVariant.operationId});
+  }
   window.__renderMarkdown = function(markdown, sameDocument, documentId = null) {
     const input = document.getElementById('inputArea');
     if (!input) {
@@ -228,6 +264,11 @@
     }
 
     const previewMode = document.getElementById('previewMode');
+    if (translatedVariant && document.getElementById('variant').value === 'translated') setDirection(originalDirection);
+    originalText = markdown;
+    translatedVariant = null;
+    document.getElementById('translationTools').hidden = true;
+    document.getElementById('output').lang = '';
     imageDocumentId = documentId;
     input.value = markdown;
     compatibilityPreview = null;

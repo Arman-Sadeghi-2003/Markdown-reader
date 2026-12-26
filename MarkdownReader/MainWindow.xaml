@@ -127,6 +127,10 @@
                     📂 Open File
                 </Button>
 
+                <Button Content="_Translation settings" DockPanel.Dock="Right" Margin="0,0,10,0"
+                        Click="TranslationSettings_Click" Style="{StaticResource OpenButton}"
+                        AutomationProperties.Name="Translation settings" />
+
                 <!--  Follow a link out of the document and these bring you back  -->
                 <StackPanel
                     Margin="0,0,12,0"

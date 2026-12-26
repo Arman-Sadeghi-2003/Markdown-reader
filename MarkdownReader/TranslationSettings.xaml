@@ -1,0 +1,31 @@
+﻿<Window x:Class="MarkdownReader.TranslationSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Translation settings" Width="450" SizeToContent="Height"
+    ResizeMode="NoResize" WindowStartupLocation="CenterOwner" Background="#FFFAF5">
+    <StackPanel Margin="24">
+        <TextBlock Text="Current document" FontWeight="SemiBold" />
+        <TextBlock x:Name="Coverage" Margin="0,6,0,20" TextWrapping="Wrap" />
+        <TextBlock Text="Offline translation preview" FontWeight="SemiBold" />
+        <TextBlock Text="Mock requests translate sample phrases such as Hello world and Guide. Other text stays in the original language." TextWrapping="Wrap" />
+        <Label Target="{Binding ElementName=Direction}" Content="Language _direction" />
+        <ComboBox x:Name="Direction" IsEditable="True" IsReadOnly="True" IsTextSearchEnabled="True" />
+        <CheckBox x:Name="UseCache" IsChecked="True" Margin="0,8" Content="_Reuse cached translations" />
+        <CheckBox x:Name="PersistCache" Content="Reuse encrypted translations across sessions (30-day expiry)" />
+        <Button Content="Clear cached translations" HorizontalAlignment="Left" Click="ClearCache_Click" Margin="0,6" Padding="8,3" />
+        <WrapPanel Margin="0,10">
+            <Button x:Name="Translate" Content="_Translate" Click="Translate_Click" Padding="10,4" />
+            <Button x:Name="CancelJob" Content="Cancel _translation" Click="Cancel_Click" IsEnabled="False" Padding="10,4" Margin="8,0" />
+        </WrapPanel>
+        <TextBlock x:Name="JobStatus" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,0,0,12" />
+        <Label Target="{Binding ElementName=KeyInput}" Padding="0" Content="_Azure Translator key" />
+        <PasswordBox x:Name="KeyInput" Margin="0,6" Padding="6" PasswordChanged="KeyChanged"
+                     AutomationProperties.Name="Azure Translator key" />
+        <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <WrapPanel Margin="0,14,0,0">
+            <Button x:Name="SaveKey" Content="_Save key" IsEnabled="False" Click="Save_Click" Padding="10,4" />
+            <Button x:Name="RemoveKey" Content="_Remove key" Click="Remove_Click" Margin="8,0" Padding="10,4" />
+            <Button Content="_Close" IsCancel="True" Padding="10,4" />
+        </WrapPanel>
+    </StackPanel>
+</Window>
