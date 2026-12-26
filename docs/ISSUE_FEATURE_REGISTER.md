@@ -10,14 +10,15 @@ requests may also be tracked here. Historical findings remain in [the archive](a
 
 - Type: Bug
 - Priority: P2 (proposed)
-- Status: Approved for tracking; fix not implemented
+- Status: Implemented in source; packaged Explorer acceptance test pending
 - Affected area: Windows Explorer file associations, first-launch registration, installer integration
 - Impact: `.markdown`, `.mdown`, and `.mkd` are supported by the reader but do not receive equivalent Explorer association registration.
 - Developer approval: User request in this conversation on 2026-12-25 to register the issue in project documentation and GitHub.
+- Implementation approval: Developer explicitly approved the proposed four-extension fix, testing, issue update, and changelog in this conversation.
 - GitHub issue: [#4](https://github.com/Arman-Sadeghi-2003/Markdown-reader/issues/4)
 - Tracking branch: `refactor/documentation-v1`
 
-#### Evidence or reproduction steps
+#### Evidence or reproduction steps (before the fix)
 
 1. `MarkdownReader/MainWindow.xaml.cs` explicitly accepts `.md`, `.markdown`, `.mdown`, `.mkd`, and `.txt` via `SupportedExtensions`; the Open File dialog also lists them.
 2. `MarkdownReader/FileAssociation.cs` defines a single `Extension = ".md"`, and `Register()` creates a registry extension mapping for only that constant.
@@ -27,7 +28,7 @@ requests may also be tracked here. Historical findings remain in [the archive](a
 
 With the user's consent, register consistent Explorer / Open-with integration for `.md`, `.markdown`, `.mdown`, and `.mkd` while respecting existing Windows default-app choices. `.txt` should remain a separate opt-in policy decision.
 
-#### Actual behavior
+#### Actual behavior before the fix
 
 The application can open the supported formats, but the file association implementation only registers `.md`; other Markdown extensions are omitted from `Register()`.
 
@@ -37,7 +38,29 @@ Centralize Markdown association extensions, support all four in a consent-aware 
 
 #### Resolution and validation
 
-Not fixed. Confirmed by source inspection; Windows installation / Explorer runtime behavior not yet tested.
+The app registers the consented Markdown formats in Open with and Default Apps. Previous declines are preserved, and previous .md-only users can decline expansion. Registration tracks the executable path and schema version. The cleanup command removes the app’s entries and checks ownership of the legacy .md mapping.
+
+The solution built with zero warnings and the isolated Windows registry regression checks passed for consent, migration, all four formats, .txt exclusion, path changes, preservation of another editor, and repeated cleanup. The packaged installer and interactive Explorer selection remain unverified. See [development procedures](DEVELOPMENT.md#windows-file-associations).
+
+### IFR-002: Uninstalling an older copy removed the active handler
+
+- Type and status: P2 bug, resolved in source.
+- Affected area: Per-user uninstall cleanup after an executable move.
+- Evidence and impact: Register copy A, launch copy B to update the shared handler, then run cleanup from A. Cleanup previously deleted B's handler, all four associations, and saved consent.
+- Expected behavior: Only the current owner can remove a registered handler.
+- Developer approval: “Yes, I approve registering and fixing both findings.”
+- Action and resolution: Cleanup compares the invoking executable path with the registered owner under the same lock used for registration.
+- Validation: The isolated Windows test verifies B's command, capabilities, four Open With entries, and consent survive cleanup from A. Cleanup from B still succeeds and can be repeated.
+
+### IFR-003: Simultaneous first launches could record conflicting consent
+
+- Type and status: P2 bug, resolved in source.
+- Affected area: First-launch and legacy upgrade consent.
+- Evidence and impact: Open two instances before answering either prompt. Accept the first and decline the second. Both previously read the undecided state, leaving registration enabled with a saved decline.
+- Expected behavior: Concurrent launches share one decision and register only the approved formats.
+- Developer approval: “Yes, I approve registering and fixing both findings.”
+- Action and resolution: A per-user named mutex serializes reading consent, prompting, saving the answer, and updating registration. Waiting occurs on a worker thread.
+- Validation: Two concurrent instances of the registration service share an isolated Windows registry subtree. With the first prompt held open, the second waits. Both acceptance and refusal produce one prompt and matching registration for every extension.
 
 ## Entry template
 

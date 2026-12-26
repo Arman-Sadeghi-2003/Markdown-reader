@@ -22,7 +22,7 @@ namespace MarkdownReader
 		// Extensions we are willing to open. Anything else gets an explanation
 		// rather than silence.
 		private static readonly string[] SupportedExtensions =
-			[".md", ".markdown", ".mdown", ".mkd", ".txt"];
+			[.. FileAssociation.Extensions, ".txt"];
 
 		// The viewer is only scriptable once the page has loaded. Until then any
 		// requested file is parked in _pendingPath and opened on ready.
@@ -459,12 +459,11 @@ namespace MarkdownReader
 
 		private void OpenButton_Click(object sender, RoutedEventArgs e)
 		{
+			var patterns = string.Join(";", SupportedExtensions.Select(extension => "*" + extension));
 			var dialog = new Microsoft.Win32.OpenFileDialog
 			{
 				Title = "Open Markdown File",
-				Filter = "Markdown Files (*.md;*.markdown;*.mdown;*.mkd;*.txt)"
-					   + "|*.md;*.markdown;*.mdown;*.mkd;*.txt"
-					   + "|All Files (*.*)|*.*",
+				Filter = $"Markdown Files ({patterns})|{patterns}|All Files (*.*)|*.*",
 				CheckFileExists = true
 			};
 

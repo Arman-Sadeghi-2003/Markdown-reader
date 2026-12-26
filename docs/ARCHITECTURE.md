@@ -1,6 +1,6 @@
 # Markdown Reader — Architecture
 
-Application baseline: 3.0.3.0; source commit `f058b5cc34e0646824af027c6f5eb96379b5dcb4`. Status: current implementation unless explicitly marked proposed.
+Application baseline: 3.0.3.1. Status: current implementation unless explicitly marked proposed.
 
 ## Architecture
 
@@ -33,7 +33,7 @@ The [project file](../MarkdownReader/MarkdownReader.csproj) copies the web asset
 3. Before delivering the text, the host verifies that the request is current and the viewer is active. It assigns an opaque document ID and calls `window.__renderMarkdown(markdown, sameDocument, documentId)` with JSON-serialized arguments.
 4. The viewer stores the source in a hidden textarea and renders the selected mode. Opening another file chooses a mode afresh. Reopening the same file within the current viewer keeps the mode selection. Returning to a freshly loaded viewer restores the current document from disk.
 
-The host retains the current path and pending request in memory. The viewer owns its mode, text direction, pending image requests, and diagram controls. File-association consent is stored under the current user's registry settings. WebView2 uses a profile under `%APPDATA%/MarkdownReader`.
+The host retains the current path and pending request in memory. The viewer owns its mode, text direction, pending image requests, and diagram controls. File-association consent is stored under the current user's registry settings. A per-user named mutex coordinates consent, registration, and cleanup across processes. Cleanup checks the registered executable path while holding that mutex. WebView2 uses a profile under `%APPDATA%/MarkdownReader`.
 
 ## Preview pipeline
 
@@ -74,9 +74,9 @@ See PDF implementation details below.
 | [MainWindow.xaml](../MarkdownReader/MainWindow.xaml) | Title bar, navigation, Open File, WebView2 host, and drop overlay. |
 | [MainWindow.xaml.cs](../MarkdownReader/MainWindow.xaml.cs) | Initializes WebView2, opens documents, and handles navigation. Sends Markdown and per-document image replies only to the viewer page. |
 | [DocumentImages.cs](../MarkdownReader/DocumentImages.cs) | Resolves supported relative figures under the document folder and returns them as data URLs. |
-| [FileAssociation.cs](../MarkdownReader/FileAssociation.cs) | Registers the `MarkdownReader.md` ProgID and notifies Windows of association changes. |
+| [FileAssociation.cs](../MarkdownReader/FileAssociation.cs) | Registers the shared `MarkdownReader.md` ProgID in per-user OpenWithProgids and Default Apps capabilities for the consented extensions. Persists scope, registration version, extension count, and executable path for upgrades and moves. |
 
-Three ways to open a document: double-click a `.md` file in Explorer, drag & drop onto
+Three ways to open a document: use Explorer’s Open with or double-click a Markdown format assigned to the app, drag & drop onto
 the window, or the **Open File** dialog. The reader accepts `.md`, `.markdown`, `.mdown`, `.mkd`, and `.txt`.
 
 ## Web layer (`MarkdownReader/Web/`)

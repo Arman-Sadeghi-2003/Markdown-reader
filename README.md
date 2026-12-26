@@ -6,10 +6,12 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 **Try it on Windows:** Open the [latest release](https://github.com/Arman-Sadeghi-2003/Markdown-reader/releases/latest) and download `Markdown_reader.exe` from **Assets**. To try it with an example, open [markdown_test.md](markdown_test.md).
 
 - **Stack:** .NET 10 (`net10.0-windows`), WPF, WebView2
-- **Version:** 3.0.3.0
+- **Version:** 3.0.3.1
 - **Solution:** `MarkdownReader.slnx`
 
 ## Features
+
+- **Windows file associations** — choose Markdown Reader in Explorer for `.md`, `.markdown`, `.mdown`, and `.mkd`. See [Opening a file](docs/USER_GUIDE.md#opening-a-file).
 
 - **GitHub Flavored Markdown** via bundled `marked` (`gfm: true`, `breaks: true`)
 - **RTL support** — LTR / RTL / **Auto** toggle. Auto-detection counts characters per
