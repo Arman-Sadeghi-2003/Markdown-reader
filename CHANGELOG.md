@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Completed the M2M100 CPU feasibility spike. Tokenizer IDs, greedy decoder outputs and decoded text matched the reference on all 100 English/Persian cases. Added a reproducible runner, bundle verification and CPU benchmark. Deferred the FP32 offline provider after it processed 8,027 of 10,000 input characters within the 120-second test window.
+
 - Completed T4 with optional cross-session SQLite reuse, Windows user-scoped payload encryption, 30-day expiry, bounded LRU eviction and a clear-cache action. Added mocked persistence and corruption-recovery tests, dependency notices and updated the translation guides.
 
 - Added optional, window-scoped translation reuse in memory. Full hits skip provider discovery and translation; partial hits request and reserve only missing segments. Added mocked hit, invalidation, bypass and isolation checks.

@@ -83,6 +83,21 @@ Validation: the offline .NET suite checks mock translations, progress, Markdown 
 
 ### T5 — Qualify the optional offline provider
 
+**Tokenizer parity verified for 100 synthetic cases.** The isolated .NET spike matched Transformers input IDs on 50 English and 50 Persian inputs, including the language prefix and EOS. Applying the pinned SentencePiece normalization table raised the match count from 90 to 100. The corpus includes ZWNJ, punctuation, mixed scripts and numbers. See [the runner and corpus](../../tests/OfflineParity).
+
+**Feasibility decision: defer the current FP32 offline provider.** On the same 100 cases the native decoder matched all PyTorch greedy token sequences, EOS positions and decoded strings (50/50 per direction). The worker uses four CPU threads, uncached full-prefix decoding and explicit loading of the pinned x64 ONNX Runtime 1.23.2 DLL. A modified configuration was rejected before graph loading. The Azure region remains pending.
+
+| Local benchmark | Measured result |
+| --- | --- |
+| Host | Windows x64, Core i5-13600K, approximately 32 GB RAM |
+| Cold graph initialization | 4.29 s (excludes asset hashing and tokenizer setup) |
+| Warm bilingual workload | 1,011 input characters across 57 segments in 15.43 s |
+| 10,000-character gate | 8,027 characters processed in 120.18 s; early stop |
+| Peak worker working set | 3,659,870,208 bytes (3.41 GiB) |
+
+The two FP32 graphs total 2,994,042,181 bytes. The local worker missed the latency target, so the spike stopped before the 50k workload. Clean 8/16 GB machine qualification, timed cancellation, bilingual human review and end-user model installation remain outstanding if a faster candidate is considered. This evidence closes the spike with a deferral and keeps the optional provider out of the desktop release.
+
+
 1. Pin a licensed M2M100 export, tokenizer, vocabulary and generation configuration. Inventory graphs, external weights, hashes and notices. Build explicit import/download, verification, atomic activation, rollback and removal.
 2. Implement tokenizer and encoder/decoder execution, forced target token, bounded generation, EOS and cancellation. Compare token IDs and greedy output with a pinned reference on 100 bilingual cases. Evaluate worker isolation, native faults and resource release.
 3. On clean Windows x64 without network, Python or GPU, benchmark 1k/10k/50k characters on 8 GB and 16 GB CPU systems. Record cold/warm times, disk and peak memory. Design targets on the reference 4-core/16 GB system are 10k characters within 120 seconds, incremental RAM below 4 GB and cancellation acknowledgement within two seconds. Reject tampered bundles. Defer the provider if parity, quality or approved resource targets fail.
@@ -116,6 +131,6 @@ For each shipping provider supporting the mandatory English ↔ Persian pairs, h
 - [ ] Release qualification — Human accessibility review and per-language visual PDF checks.
 - [ ] MVP — Review acceptance evidence, mandatory EN↔FA scores, qualified multilingual catalog and existing viewer regressions; record owner acceptance and release documentation.
 - [x] T4 advanced — Verify opt-in persistence, isolation, recovery, expiry and clear.
-- [ ] T5 — Record offline parity, bundle integrity, quality and hardware benchmarks; accept or defer.
+- [x] T5 feasibility decision — Defer the FP32 full-prefix candidate after exact bilingual parity, a bundle rejection test and a local CPU latency miss. Clean-machine and human quality qualification are still required for any shipping candidate.
 - [ ] T6 — Pass structured-block, diagram topology, interaction and export fixtures.
 - [ ] T7 — Qualify each additional adapter, language and side-by-side view before release.

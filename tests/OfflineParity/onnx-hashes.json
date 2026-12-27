@@ -1,0 +1,9 @@
+{
+  "config.json": "17a6b64cd7e0af3814696a6feaf57ad5db6af8b633991b3b67c0f14a0e103471",
+  "generation_config.json": "2048378400c8045d40e90f1e95077f4980693068b655ae6eaf188156d80668c0",
+  "sentencepiece.bpe.model": "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a",
+  "vocab.json": "b6e77e474aeea8f441363aca7614317c06381f3eacfe10fb9856d5081d1074cc",
+  "encoder_model.onnx": "77cf16e9490ce56f8b603fe8e2365e263b1ec682b8ec83fa718583c648bc439b",
+  "decoder_model.onnx": "b64bb14a8b015e63c6a013e241a50a9ca26ea5daefbbf5c491fa1e590595073a",
+  "README.md": "7ddc29e78cb607ad56c19a1b59f2a12444b7c6154e899f091a77e0959644a7c5"
+}

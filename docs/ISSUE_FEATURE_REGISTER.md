@@ -70,6 +70,8 @@ The solution built with zero warnings and the isolated Windows registry regressi
 - Developer approval: Approved the proposed T0 defaults, selected Azure F0 with region pending, and requested starting T1 with the fake provider.
 - Action and validation: The host now binds batches to document sessions. Offline regression tests cover paragraph reconstruction, rejected markup, cancellation and late replies after opening another document. Document integration and release gates are tracked in the [implementation plan](planning/translation-feature-implementation.md).
 
+- T5 feasibility: exact tokenizer and decoder parity on 100 cases. The current CPU candidate is deferred after the local latency gate. See the [benchmark evidence](planning/translation-feature-implementation.md#t5--qualify-the-optional-offline-provider).
+
 ## Entry template
 
 Copy this template for each approved finding or feature. Use sequential IDs such

@@ -45,20 +45,30 @@ def fetch(item):
             marker = parts / f"{start}-{end}.ok"
             if marker.exists():
                 return
-            for attempt in range(3):
+            cursor = start
+            for attempt in range(10):
                 try:
-                    r = requests.get(url + f"?range={start}-{end}", headers={"Range": f"bytes={start}-{end}"}, timeout=90)
-                    if r.status_code != 206 or r.headers.get("Content-Range") != f"bytes {start}-{end}/{size}" or len(r.content) != end-start+1:
-                        raise ValueError(f"Invalid range response {r.status_code}")
-                    with temp.open("r+b") as target:
-                        target.seek(start)
-                        target.write(r.content)
+                    headers = {"Range": f"bytes={cursor}-{end}"}
+                    with requests.get(url + f"?range={cursor}-{end}", headers=headers,
+                                      stream=True, timeout=(20, 45)) as response:
+                        expected_range = f"bytes {cursor}-{end}/{size}"
+                        if response.status_code != 206 or response.headers.get("Content-Range") != expected_range:
+                            raise ValueError(f"Invalid range response {response.status_code}")
+                        with temp.open("r+b") as target:
+                            target.seek(cursor)
+                            for chunk in response.iter_content(64 * 1024):
+                                if cursor + len(chunk) > end + 1:
+                                    raise ValueError("Oversized range response")
+                                target.write(chunk)
+                                cursor += len(chunk)
+                    if cursor != end + 1:
+                        raise ValueError("Truncated range")
                     marker.touch()
                     return
                 except (requests.RequestException, ValueError):
-                    if attempt == 2:
+                    if attempt == 9:
                         raise
-        with ThreadPoolExecutor(max_workers=16) as pool:
+        with ThreadPoolExecutor(max_workers=8) as pool:
             list(pool.map(part, range(0, size, step)))
         with temp.open("rb") as source:
             for chunk in iter(lambda: source.read(1024 * 1024), b""):

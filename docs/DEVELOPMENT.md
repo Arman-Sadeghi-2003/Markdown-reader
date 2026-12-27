@@ -100,3 +100,7 @@ Run `node tests/TranslationCore/viewer-export.cjs` with Node 22 and Edge install
 The suite also exercises opt-in persistent reuse in temporary SQLite databases, expiry with an injected clock, ciphertext and database corruption, and clearing. It uses Windows system SQLite through SQLitePCLRaw. The translation suite verifies session cache hits against HTTP counters and quota reservations, partial-miss consent estimates, credential rotation and disabled-cache bypass. It includes synthetic Azure HTTP checks using an in-memory handler and a dummy credential. No Translator account is required. Run on Windows for the DPAPI checks. The policy suite uses temporary credential and ledger files, exercises both language directions, and simulates quota exhaustion, 429, authentication failure, cancellation and ambiguous timeouts.
 
 Run `dotnet run --project tests/TranslationCore/TranslationCore.csproj` to validate provider direction filtering, reply correlation, ordering and cancellation with the offline fake. The suite also covers Markdown and plain-text reconstruction, catalog expiry and discovery failure, document reload and departure, delayed replies, and source-file integrity. Run the separate T0 renderer probe for bundled Marked fixture parity.
+
+## Offline model feasibility
+
+See the [isolated CPU parity procedure](../tests/OfflineParity/README.md) for asset revisions, reference generation and validation commands.
