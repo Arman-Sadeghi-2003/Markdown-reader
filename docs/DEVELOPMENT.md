@@ -38,8 +38,6 @@ access, and OS integration.
 
 ## PDF customization
 
-## Customizing
-
 **Filename** — near the end of `performPDFExport()`:
 
 ```javascript
@@ -83,7 +81,7 @@ DevTools are available in Debug builds, disabled in Release. The tracked [sample
 
 ## Documentation and release governance
 
-Follow [AGENTS.md](../AGENTS.md); update affected documentation and [CHANGELOG.md](../CHANGELOG.md) under Unreleased. Record newly verified issues only after explicit developer approval in [the register](ISSUE_FEATURE_REGISTER.md). The repository is licensed under [AGPL-3.0](../LICENSE). Automated test infrastructure and additional packaging procedures are not established by this document.
+Follow [AGENTS.md](../AGENTS.md) for scope, context efficiency and approval rules. For changes, update only affected documentation and [CHANGELOG.md](../CHANGELOG.md) under Unreleased. Read-only investigations do not require edits. Record newly verified issues only after explicit developer approval in [the register](ISSUE_FEATURE_REGISTER.md). The repository is licensed under [AGPL-3.0](../LICENSE). Use the targeted automated checks described below; installer sources remain outside this repository.
 
 ## Windows file associations
 

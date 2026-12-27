@@ -2,13 +2,31 @@
 
 These instructions apply throughout this repository.
 
+## Scope and context efficiency
+
+- Match investigation and validation to task complexity and risk. For a small
+  change, locate the relevant code, make the change, and run targeted checks.
+- Use targeted searches and bounded reads; avoid whole-repository dumps,
+  repeated reads of unchanged files, and unrelated refactoring.
+- Exclude `MarkdownReader/Web/libs/`, fonts, binary assets, generated files,
+  build outputs and dependency directories from routine searches. Inspect them
+  only when directly relevant; prefer filenames or metadata over full contents.
+- Read archived issues, design specifications and implementation plans only
+  when the task depends on them. Use headings or targeted searches first.
+- Keep command output bounded. Escalate to broader tests or investigation when
+  risk, failures or the requested scope justify it.
+- Read-only questions do not require documentation edits, changelog entries or
+  builds. For actual changes, retain the governance requirements below.
+- Stop when the requested work and appropriate validation are complete; report
+  any remaining uncertainty or checks not run.
+
 ## Keep documentation current
 
 - Update all documentation affected by a change in the same task as the change.
 - Keep descriptions, examples, shortcuts, setup steps, and implementation status
   consistent with the actual application.
-- Review `README.md` and the relevant files in `docs/` before finishing. Clearly
-  distinguish proposed features from implemented behavior.
+- Review only affected sections of `README.md` and `docs/` before finishing.
+  Clearly distinguish proposed features from implemented behavior.
 
 ## Record every change
 
