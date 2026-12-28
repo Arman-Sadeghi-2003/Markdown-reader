@@ -237,5 +237,6 @@ internal sealed class MyMemoryTranslator : ITranslationProvider, IDisposable
         return body.ToArray();
     }
 
-    public void Dispose() { http.Dispose(); dispatch.Dispose(); }
+    // A cancelled caller can finish while the transport unwinds and releases the semaphore.
+    public void Dispose() => http.Dispose();
 }

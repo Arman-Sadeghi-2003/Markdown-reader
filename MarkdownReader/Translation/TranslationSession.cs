@@ -39,29 +39,46 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
         }
     }
 
+    // Capture the same immutable snapshot for consent and for the eventual commit.
+    internal async Task<DocumentVariant> TranslateMyMemoryAsync(DocumentSnapshot snapshot, LanguagePair pair,
+        IReadOnlySet<LanguagePair> qualified, Func<DocumentSnapshot, MyMemoryDisclosure, CancellationToken, Task<bool>> consent,
+        CancellationToken cancellation = default, string? email = null)
+    {
+        using var provider = new MyMemoryTranslator((disclosure, token) => consent(snapshot, disclosure, token), email);
+        return await TranslateAsync(provider, pair, qualified, cancellation, useCache: false, expectedDocument: snapshot)
+            .ConfigureAwait(false);
+    }
+
     internal Task<DocumentVariant> TranslateAsync(ITranslationProvider provider, LanguagePair pair,
-        IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation = default, bool useCache = true)
-        => RunAsync(provider, null, pair, qualified, cancellation, useCache);
+        IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation = default, bool useCache = true,
+        DocumentSnapshot? expectedDocument = null)
+        => RunAsync(provider, null, pair, qualified, cancellation, useCache, expectedDocument);
 
     internal Task<DocumentVariant> TranslateAsync(AzureWorkflow cloud, LanguagePair pair,
         IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation = default, bool useCache = true)
         => RunAsync(null, cloud, pair, qualified, cancellation, useCache);
 
     private async Task<DocumentVariant> RunAsync(ITranslationProvider? provider, AzureWorkflow? cloud,
-        LanguagePair pair, IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation, bool useCache)
+        LanguagePair pair, IReadOnlySet<LanguagePair> qualified, CancellationToken cancellation, bool useCache,
+        DocumentSnapshot? expectedDocument = null)
     {
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         operation.CancelAfter(TimeSpan.FromMinutes(10));
         DocumentSnapshot original;
         lock (gate)
         {
+            if (expectedDocument != null && !ReferenceEquals(document, expectedDocument)) throw new OperationCanceledException();
             original = document ?? throw new InvalidOperationException("No active document.");
             active?.CancelAsync();
             active = operation;
         }
         try
         {
-            var plan = await Task.Run(() => TranslationPlan.Create(original, operation.Token), operation.Token)
+            var operationId = Guid.NewGuid();
+            bool apiPipeline = provider is MyMemoryTranslator;
+            if (apiPipeline && original.Mode == SourceMode.Compatibility)
+                throw new NotSupportedException("API translation requires Markdown or plain text.");
+            var plan = await Task.Run(() => TranslationPlan.Create(original, operation.Token, apiPipeline), operation.Token)
                 .ConfigureAwait(false);
             var segments = plan.Edits.Select((edit, id) => new Segment(id, edit.Text)).ToArray();
             var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
@@ -87,7 +104,6 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
                 }
             }
 
-            var operationId = Guid.NewGuid();
             var providerId = scope?.Provider;
             var revision = scope?.Revision;
             if (missing.Count > 0 && pair.Source != pair.Target)
@@ -95,8 +111,7 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
                 if (cloud != null)
                     provider = await cloud.AuthorizeAsync(original, pair, plan, hash, missing, operation.Token).ConfigureAwait(false);
                 var result = await TranslationBatchRunner.RunWithMetadataAsync(provider!, pair, qualified, missing,
-                    operation.Token).ConfigureAwait(false);
-                operationId = result.Id;
+                    operation.Token, operationId).ConfigureAwait(false);
                 providerId = result.Provider;
                 revision = result.Revision;
                 if (scope != null && (scope.Provider != providerId || scope.Revision != revision))

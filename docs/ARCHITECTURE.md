@@ -50,9 +50,9 @@ The translation session stores validated segment results in a per-window FIFO ca
 
 The optional persistent tier uses Microsoft.Data.Sqlite.Core and the Windows system SQLite provider. A per-user mutex serializes transactions and cache resets. SQLite indexes hashed keys and stores timestamps alongside DPAPI CurrentUser ciphertext bound to each key. The 100 MiB limit applies to encrypted payload bytes. Opt-in state and the database live in `%LOCALAPPDATA%/MarkdownReader/TranslationCache`. Cache deletion is logical; metadata remains visible to the Windows user. Cache resets leave quota and credentials intact.
 
-### MyMemory API provider (AT2)
+### MyMemory API provider and document pipeline (AT2–AT3)
 
-The internal `MyMemoryTranslator` implements `ITranslationProvider` for explicitly selected English/Persian directions. Discovery uses a local manifest. After local preflight and caller-supplied consent, the adapter sends eligible pieces to the fixed MyMemory GET endpoint. It bounds response size, rejects redirects and reassembles results by segment. `MyMemoryBudget` reserves each attempt in a separate per-user SQLite database. The desktop provider selector continues to use the legacy workflows.
+The internal `MyMemoryTranslator` implements `ITranslationProvider` for explicitly selected English/Persian directions. Discovery uses a local manifest. After local preflight and caller-supplied consent, the adapter sends eligible pieces to the fixed MyMemory GET endpoint. It bounds response size, rejects redirects and reassembles results by segment. `MyMemoryBudget` reserves each attempt in a separate per-user SQLite database. The host session binds MyMemory consent to the captured document snapshot and passes its operation ID through the batch runner. It publishes only a correlated, structurally validated variant for the still-active operation. The API path preserves fenced blocks, uses the existing Markdown/plain-text planners and bypasses caches. The desktop provider selector continues to use the legacy workflows.
 
 ### Proposed API-first replacement
 

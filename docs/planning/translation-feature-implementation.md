@@ -10,14 +10,14 @@
 
 ## Milestones
 
-The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 is approved. AT3 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
+The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 is approved. AT3 is approved. AT4 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
 
 | ID | Deliverable | Exit evidence | Status |
 | --- | --- | --- | --- |
 | AT0 | Discovery and legacy assessment | Exact source inventory, provider/network/terms/quota feasibility, explicit reuse decisions and owner approval | Assessment approved; feasibility gates open |
 | AT1 | System architecture | Approved provider-neutral contracts, lifecycle, threat model, design and test seams | Approved |
 | AT2 | API provider | MyMemory transport, UTF-8 segmentation policy, capability manifest, consent/usage policy and mocked HTTP suite | Approved |
-| AT3 | Markdown pipeline | Validated span planning, reconstruction, preserved syntax/anchors/assets, cancellation and stale operation tests | Pending |
+| AT3 | Markdown pipeline | Validated span planning, reconstruction, preserved syntax/anchors/assets, cancellation and stale operation tests | Approved |
 | AT4 | Caching and performance | Cache isolation, reuse/invalidation/clear, quota/reservation concurrency, measured bounded performance | Pending |
 | AT5 | UI integration | Explicit real API provider and source/target; consent, progress/cancel/error and accessible variant switch | Pending |
 | AT6 | Export and structured content | Original/derived export, Markdown Save As, RTL/PDF visual review; structured subset only if qualified | Pending |
@@ -55,9 +55,15 @@ Each GET carries at most 500 UTF-8 bytes of source text. Sequential dispatch, pe
 
 **Validation and approval.** The desktop project built with zero warnings and errors. The isolated mocked checks passed with `dotnet run --project tests/TranslationCore --no-restore -- --mymemory`. They cover encoded requests, both directions, byte boundaries, grapheme handling, consent refusal, ordered reassembly, malformed/oversized replies, transient recovery, ambiguous timeouts, cancellation and competing reservations. The owner approved AT2. Live network, terms, provider accounting, workload and quality qualification remain open.
 
-### AT3–AT4 — Core and cache
+### AT3 — Markdown translation pipeline
 
-Reuse only passing legacy components. Verify immutable original, span mapping, context escaping, headings/anchors, nested lists, tables, links, images, protected code/numbers and unsupported coverage. Separate planning from request and render; test race/reload/cancel and quota exhaustion. Cache validated misses, skip network on full hits and scope by provider/epoch/pair/options/account; leave ledger unaffected by cache purge. Measure request count, duration and memory on representative documents without bypassing service limits.
+The host can call `TranslationSession.TranslateMyMemoryAsync` with an immutable document snapshot, explicit direction, qualified pairs and consent callback. One operation ID correlates the approved payload, batch reply and validated variant. The API path reuses Markdig span planning and reconstruction with no cache or UI integration. Ambiguous literals may be preserved whole, including recognized identifier casing and Markdown emphasis embedded in paths. Structured fences remain protected. Compatibility mode is unsupported.
+
+The mocked `--mymemory-pipeline` fixture checks exact reconstructed Markdown, protected content excluded from HTTP, segment order, Persian ZWNJ, plain-text CRLF, document identity and retention of the last valid preview after invalid or incomplete replies. Separate cancellation and same-content reload cases reject late results. The owner approved AT3. Broader renderer parity and live provider qualification remain open.
+
+### AT4 — Caching and performance
+
+Cache validated misses, skip network on full hits and scope by provider/epoch/pair/options/account; leave ledger unaffected by cache purge. Measure request count, duration and memory on representative documents without bypassing service limits.
 
 ### AT5–AT6 — User workflow and exports
 

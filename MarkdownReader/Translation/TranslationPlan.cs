@@ -19,7 +19,10 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
     private static bool Safe(string value) => Prose.IsMatch(value) && !value.Contains("..") &&
         !Regex.IsMatch(value, @"\p{L}\.\p{L}");
 
-    internal static TranslationPlan Create(DocumentSnapshot doc, CancellationToken token)
+    // Keep an ambiguous literal intact when its casing suggests a programming identifier.
+    private static readonly Regex Identifier = new(@"[a-z][A-Z]|[A-Z]{2}", RegexOptions.NonBacktracking);
+
+    internal static TranslationPlan Create(DocumentSnapshot doc, CancellationToken token, bool apiPipeline = false)
     {
         var source = doc.Source;
         if (Encoding.UTF8.GetByteCount(source) > 1024 * 1024)
@@ -29,7 +32,7 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
         {
             token.ThrowIfCancellationRequested();
             var text = raw.Trim();
-            if (text.Length == 0 || !Safe(text)) return;
+            if (text.Length == 0 || !Safe(text) || (apiPipeline && Identifier.IsMatch(text))) return;
             start += raw.Length - raw.TrimStart().Length;
             if (edits.Count == 10_000) throw new InvalidDataException("Too many segments.");
             edits.Add(new(start, text));
@@ -44,7 +47,12 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
             // Keep heading IDs stable whenever a local destination may reference them.
             var retainHeadings = tree.Descendants<LinkInline>().Any(link =>
                 Uri.UnescapeDataString(link.Url ?? "").StartsWith('#'));
-            var htmlBlocks = tree.Descendants<LeafBlock>().Where(block => block.Inline?.Descendants<HtmlInline>().Any() == true).ToHashSet();
+            var protectedBlocks = tree.Descendants<LeafBlock>().Where(block => block.Inline?.Descendants<HtmlInline>().Any() == true).ToHashSet();
+            // Markdig can split prose inside an unrecognised math expression across inline nodes.
+            if (apiPipeline)
+                foreach (var block in tree.Descendants<LeafBlock>().Where(b => b.Inline != null))
+                    if (source.AsSpan(block.Span.Start, block.Span.Length).Contains('$'))
+                        protectedBlocks.Add(block);
             foreach (var literal in tree.Descendants<LiteralInline>())
             {
                 token.ThrowIfCancellationRequested();
@@ -53,7 +61,8 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
                 while (container != null)
                 {
                     if (container is LinkInline { Reference: not null } ||
-                        (container.ParentBlock != null && htmlBlocks.Contains(container.ParentBlock)) ||
+                        (apiPipeline && container is EmphasisInline emphasis && EmbeddedInToken(source, emphasis.Span)) ||
+                        (container.ParentBlock != null && protectedBlocks.Contains(container.ParentBlock)) ||
                         (retainHeadings && container.ParentBlock is HeadingBlock))
                     { skip = true; break; }
                     container = container.Parent;
@@ -76,14 +85,23 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
         return new(edits, preserved);
     }
 
+    private static bool EmbeddedInToken(string source, SourceSpan span)
+    {
+        static bool TokenCharacter(char c) => char.IsLetterOrDigit(c) || c is '/' or '\\' or '_' or '-' or '.';
+        return (span.Start > 0 && TokenCharacter(source[span.Start - 1])) ||
+            (span.End + 1 < source.Length && TokenCharacter(source[span.End + 1]));
+    }
+
     internal string Reconstruct(DocumentSnapshot doc, IReadOnlyList<Segment> results, CancellationToken token)
     {
+        if (results.Count != Edits.Count) throw new InvalidDataException("Incomplete translation.");
         var output = new StringBuilder(doc.Source.Length);
         int end = 0;
         for (int i = 0; i < Edits.Count; i++)
         {
             token.ThrowIfCancellationRequested();
             var edit = Edits[i];
+            if (results[i].Id != i) throw new InvalidDataException("Segment does not match the source span.");
             var text = results[i].Text;
             if (text.Length > edit.Text.Length * 8 + 64 || !Safe(text) || text != text.Trim())
                 throw new InvalidDataException("Unsupported replacement syntax or expansion.");

@@ -1,11 +1,17 @@
 ﻿using MarkdownReader.Translation;
 
+if (args.Contains("--mymemory-pipeline"))
+{
+    await MyMemoryChecks.Pipeline();
+    return;
+}
 if (args.Contains("--mymemory"))
 {
     await MyMemoryChecks.Run();
     return;
 }
 await MyMemoryChecks.Run();
+await MyMemoryChecks.Pipeline();
 await PreviewChecks.RunAsync();
 await PersistentChecks.RunAsync();
 await AzureChecks.RunAsync();

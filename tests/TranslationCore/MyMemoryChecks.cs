@@ -25,6 +25,104 @@ internal static class MyMemoryChecks
         catch (MyMemoryException ex) when (ex.Reason == expected && ex.Message == expected.ToString()) { return; }
         throw new Exception("Expected " + expected);
     }
+    internal static async Task Pipeline()
+    {
+        var dir = Directory.CreateTempSubdirectory("mymemory-pipeline-");
+        try
+        {
+            var session = new TranslationSession();
+            var doc = new DocumentSnapshot("A", string.Join("\r\n", new[]
+            {
+                "---", "title: hidden", "---", "# Guide", "", "[Jump](#guide)", "",
+                "- **Hello** and `user_id`", "", "| Left | Right |", "| --- | --- |", "| Hello | World |", "",
+                "![Image](assets/icon.png)", "", "[Site](https://example.org/a)", "",
+                "C:\\local\\secret.txt", "", "loadXMLDocument", "", "/tmp/_private_/file", "", "API", "", "$x *Secret* y$", "",
+                "~~~json", "{\"title\":\"Hidden\"}", "~~~", "", "~~~cs", "Run();", "~~~", ""
+            }));
+            var translations = new Dictionary<string,string>
+            {
+                ["Jump"] = "بپر", ["Hello"] = "می‌روم", ["and"] = "و", ["Left"] = "چپ", ["Right"] = "راست",
+                ["World"] = "جهان", ["Image"] = "تصویر", ["Site"] = "سایت"
+            };
+            var pair = new LanguagePair("en","fa");
+            var qualified = new HashSet<LanguagePair> { pair };
+            session.SetDocument(doc);
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var sent = new List<string>();
+            Guid operation = default;
+            string mode = "success";
+            using var provider = new MyMemoryTranslator((disclosure, _) =>
+            {
+                operation = disclosure.Operation;
+                return Task.FromResult(true);
+            }, null, new MyMemoryBudget(dir.FullName, TimeProvider.System), new Handler(async (request, _) =>
+            {
+                var query = HttpUtility.ParseQueryString(request.RequestUri!.Query)["q"]!;
+                sent.Add(query);
+                string translated = translations[query]; // Any protected text reaching HTTP fails the fixture.
+                if (mode == "late") { started.TrySetResult(); await release.Task; }
+                if (mode == "unsafe" && query == "World") translated = "[Injected](target)";
+                if (mode == "missing" && query == "World")
+                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") };
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(
+                    new { responseStatus = 200, responseData = new { translatedText = translated } })) };
+            }),TimeSpan.Zero);
+            Task<DocumentVariant> Run(CancellationToken token = default) =>
+                session.TranslateAsync(provider, pair, qualified, token, useCache: false, expectedDocument: doc);
+            string expected = doc.Source;
+            foreach (var item in translations) expected = expected.Replace(item.Key,item.Value);
+            var variant = await Run();
+            Check(variant.Markdown == expected && variant.OperationId == operation && variant.ProviderId == "mymemory" &&
+                ReferenceEquals(variant.Original, doc) && session.CurrentDocument == doc &&
+                sent.SequenceEqual(new[]{"Jump","Hello","and","Left","Right","Hello","World","Image","Site"}), "pipeline integrity");
+            mode = "unsafe";
+            try { await Run(); throw new Exception("accepted unsafe markup"); } catch (InvalidDataException) { }
+            mode = "missing";
+            await Fails(MyMemoryFailure.InvalidReply, () => Run());
+            Check(ReferenceEquals(session.Variant,variant), "failed operation replaced preview");
+            try
+            {
+                await session.TranslateMyMemoryAsync(doc with { }, pair, qualified, (_, _, _) =>
+                    throw new Exception("stale snapshot reached consent"));
+                throw new Exception("accepted stale snapshot");
+            }
+            catch (OperationCanceledException) { }
+            using var cancel = new CancellationTokenSource();
+            mode = "late";
+            var pending = Run(cancel.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            cancel.Cancel();
+            release.SetResult();
+            try { await pending; throw new Exception("accepted stale reply"); } catch (OperationCanceledException) { }
+            // The runner can return on cancellation before the deliberately late handler unwinds.
+            // An empty batch takes the same dispatch lock without consuming quota or sending a query.
+            await provider.TranslateAsync(new(Guid.NewGuid(), pair, []), default);
+            Check(ReferenceEquals(session.Variant,variant), "cancel replaced preview");
+            started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            pending = Run();
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            session.SetDocument(doc with { });
+            release.SetResult();
+            try { await pending; throw new Exception("accepted reply after reload"); } catch (OperationCanceledException) { }
+            await provider.TranslateAsync(new(Guid.NewGuid(), pair, []), default);
+            Check(session.Variant == null, "stale publication");
+            try { await Run(); throw new Exception("accepted old snapshot"); } catch (OperationCanceledException) { }
+            var reverse = new LanguagePair("fa","en");
+            var plain = new DocumentSnapshot("B", "می‌روم\r\n\r\n`user_id`\r\n", SourceMode.PlainText);
+            session.SetDocument(plain);
+            translations["می‌روم"] = "Going";
+            mode = "success";
+            var plainResult = await session.TranslateAsync(provider, reverse, new HashSet<LanguagePair>{reverse},
+                expectedDocument: plain);
+            Check(plainResult.Markdown == "Going\r\n\r\n`user_id`\r\n" && plain.Source.StartsWith("می‌روم"),
+                "Persian source and plain-text line endings");
+            Console.WriteLine("MyMemory Markdown pipeline checks passed.");
+        }
+        finally { dir.Delete(true); }
+    }
+
     internal static async Task Run()
     {
         var dir = Directory.CreateTempSubdirectory("mymemory-check-");

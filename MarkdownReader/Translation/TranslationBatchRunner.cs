@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 namespace MarkdownReader.Translation;
 
@@ -29,7 +29,7 @@ internal static class TranslationBatchRunner
 
     internal static async Task<ValidatedBatch> RunWithMetadataAsync(ITranslationProvider provider,
         LanguagePair pair, IReadOnlySet<LanguagePair> qualifiedPairs,
-        IReadOnlyList<Segment> segments, CancellationToken cancellation)
+        IReadOnlyList<Segment> segments, CancellationToken cancellation, Guid? operationId = null)
     {
         cancellation.ThrowIfCancellationRequested();
         pair = new(TranslationCatalog.Canonical(pair.Source), TranslationCatalog.Canonical(pair.Target));
@@ -37,7 +37,7 @@ internal static class TranslationBatchRunner
         if (input.Length > 10_000 || input.Select(s => s.Id).Distinct().Count() != input.Length)
             throw new ArgumentException("Invalid segment count or duplicate segment ID.", nameof(segments));
         if (pair.Source == pair.Target || input.Length == 0)
-            return new(input, Guid.NewGuid(), null, null);
+            return new(input, operationId ?? Guid.NewGuid(), null, null);
 
         var capabilities = await provider.DiscoverAsync(cancellation).WaitAsync(cancellation).ConfigureAwait(false);
         cancellation.ThrowIfCancellationRequested();
@@ -45,7 +45,7 @@ internal static class TranslationBatchRunner
             (pair.Source == "auto" && !capabilities.SupportsDetection))
             throw new NotSupportedException("This translation direction is unavailable.");
 
-        var request = new TranslationBatch(Guid.NewGuid(), pair, Array.AsReadOnly(input));
+        var request = new TranslationBatch(operationId ?? Guid.NewGuid(), pair, Array.AsReadOnly(input));
         var reply = await provider.TranslateAsync(request, cancellation).WaitAsync(cancellation).ConfigureAwait(false);
         cancellation.ThrowIfCancellationRequested();
         if (reply.OperationId != request.OperationId || reply.Segments.Count != input.Length)
