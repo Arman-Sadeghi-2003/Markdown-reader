@@ -74,6 +74,14 @@ The solution built with zero warnings and the isolated Windows registry regressi
 
 - Revised direction (2026-12-28): owner requested a fresh online API translation system with selective legacy reuse and requested the GitHub documentation update. This supersedes the active T0–T7 roadmap, not historical implementation records. MyMemory direct EN→FA smoke succeeded; v2 application implementation and live bilingual qualification are pending. Track AT0–AT7 in the [active plan](planning/translation-feature-implementation.md) and [design](design/TRANSLATION_SYSTEM_DESIGN.md). No code retirement or release approval implied.
 
+### IFR-005: Unmatched offline demo text appeared translated
+
+- Type and status: UI bug, resolved. Affected the desktop translation selector and document preview.
+- Evidence: With English → Persian selected, the supplied screenshots show `hello this is test` labeled Translated, aligned right and available for Save As, despite zero changed segments.
+- Expected behavior and impact: Keep the original text and reading direction when no sample matches. The prior presentation suggested a successful translation.
+- Approval: The developer requested “fix this” after reviewing the proposed demo label and original-preview behavior.
+- Resolution and validation: Labeled the provider as a sample-phrase demo. Zero-change demo results keep the original preview and explain the mismatch. TranslationCore and the bundled viewer regression exercise the reported sentence and supported sample phrases.
+
 ## Entry template
 
 Copy this template for each approved finding or feature. Use sequential IDs such

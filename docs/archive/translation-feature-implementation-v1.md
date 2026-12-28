@@ -106,11 +106,20 @@ The two FP32 graphs total 2,994,042,181 bytes. The local worker missed the laten
 
 ### T6 — Expand structured content coverage
 
+The offline English → Persian fixture passes for top-level JSON priority bars and roadmaps and a conservative flowchart subset. Priority labels, milestone titles and descriptions, and quoted rectangular node labels are eligible. Reconstruction preserves surrounding source, including unknown JSON fields. A translated priority-label collision fails validation before the variant is published.
+
+Run `dotnet run --project tests/TranslationCore` followed by `node tests/TranslationCore/viewer-export.cjs`. The latter uses the mock session's actual Markdown, renders both variants with bundled Mermaid, checks the two nodes and connecting edge, exercises zoom, arrow-key pan and reset, and exports both PDFs. It checks PDF image presence; visual page layout has not been manually reviewed. Flowcharts containing directives, styles, click destinations, unsupported shapes or edge syntax stay intact as a whole. Azure region selection remains pending.
+
 1. Patch allowlisted priority and roadmap fields. Preserve levels, canonical ratings, IDs, order and unknown fields. Test localized label collisions and renderer behavior.
 2. Support explicit quoted flowchart labels first. Parse and render with the bundled Mermaid version, compare topology, and preserve identifiers, directives, styles and destinations. Leave ambiguous diagrams intact and report exclusions.
 3. Verify keyboard controls, zoom, pan, strict rendering and PDF layout against the original fixtures before advertising each construct.
 
 ### T7 — Extend the stable core
+
+
+- [x] Implement the internal Google Cloud Translation Advanced v3 adapter and verify its HTTP contract with an injected mock. The fixture checks directional discovery, explicit and automatic source selection, bearer authentication, plain-text payloads, segment ordering, malformed results, HTTP 429, cancellation and request bounds. Run `dotnet run --project tests/TranslationCore --no-restore` after restoring dependencies. [Discovery API](https://cloud.google.com/translate/docs/reference/rest/v3/projects.locations/getSupportedLanguages) and [translation API](https://cloud.google.com/translate/docs/reference/rest/v3/projects.locations/translateText).
+- [x] Add an explicit desktop Google provider choice, project entry, OAuth token acquisition from user Application Default Credentials and consent for each document operation. Mocked workflow tests cover a declined request, a document switch during consent, successful token exchange and preview reconstruction, and failed sign-in preserving the previous preview.
+- [ ] Complete the Google service terms, privacy and billing review and live English ↔ Persian qualification before release. Azure F0 region selection remains pending.
 
 1. Evaluate Google and Ollama separately for capability discovery, privacy, licensing, limits and quality. Reuse the provider contract and require explicit selection. Test each adapter independently with the shared conformance suite.
 2. Add side-by-side preview with independent direction, accessible focus and clear export selection. Verify switching views incurs no provider calls. Extend the already multilingual MVP catalog as new provider capabilities and qualification evidence become available.
@@ -134,5 +143,5 @@ For each shipping provider supporting the mandatory English ↔ Persian pairs, h
 - [ ] MVP — Review acceptance evidence, mandatory EN↔FA scores, qualified multilingual catalog and existing viewer regressions; record owner acceptance and release documentation.
 - [x] T4 advanced — Verify opt-in persistence, isolation, recovery, expiry and clear.
 - [x] T5 feasibility decision — Defer the FP32 full-prefix candidate after exact bilingual parity, a bundle rejection test and a local CPU latency miss. Clean-machine and human quality qualification are still required for any shipping candidate.
-- [ ] T6 — Pass structured-block, diagram topology, interaction and export fixtures.
+- [x] T6 — Pass offline fixtures for priority bars, roadmaps and quoted rectangular flowchart nodes, including preview, diagram interaction and PDF export.
 - [ ] T7 — Qualify each additional adapter, language and side-by-side view before release.

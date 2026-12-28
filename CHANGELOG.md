@@ -4,6 +4,15 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Recorded the owner-approved AT0 source inventory and reuse decisions, retaining unresolved MyMemory feasibility checks as qualification gates. Reconciled local legacy translation notes with the v2 documentation reset.
+
+- Labeled the offline translation demo as sample phrases only. When no phrase matches, the viewer keeps the original text and reading direction, explains the result, and disables translated Markdown export (IFR-005).
+
+- Added Google Cloud Translation to desktop provider selection for English ↔ Persian. Each Google job requests consent for the current document and billing project, acquires an OAuth access token from local Google user credentials, and labels the translated preview with its provider. Added mocked tests for approval, refusal, document changes and failed token exchange.
+
+- Added a Google Cloud Translation Advanced v3 adapter with offline HTTP regression tests for capability discovery, plain-text translation and failure handling.
+
+- The offline translation preview now translates priority labels, roadmap titles and descriptions, and quoted rectangular node labels in simple Mermaid flowcharts. It preserves ratings, levels, milestone IDs and diagram connections. Added reconstruction, collision, viewer interaction and PDF export regression checks.
 - Replaced the active translation design and roadmap with API-first v2 (AT0–AT7), with MyMemory as the first prototype candidate and selective reuse of legacy components. Archived the previous design and milestone evidence, documented direct API smoke results and remaining qualification, and aligned README, architecture, user/development guides and IFR-004. Documentation only; no application implementation, provider removal or release version change.
 
 - Clarified agent scope, bounded repository exploration, third-party library exclusions and risk-based validation; aligned development guidance while preserving change tracking and approval requirements.

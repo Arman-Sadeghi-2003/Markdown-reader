@@ -10,11 +10,11 @@
 
 ## Milestones
 
-All v2 milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
+The owner approved AT0 discovery and the legacy reuse decisions. All later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
 
 | ID | Deliverable | Exit evidence | Status |
 | --- | --- | --- | --- |
-| AT0 | Discovery and legacy assessment | Exact source inventory, provider/network/terms/quota feasibility, explicit reuse decisions and owner approval | Pending |
+| AT0 | Discovery and legacy assessment | Exact source inventory, provider/network/terms/quota feasibility, explicit reuse decisions and owner approval | Assessment approved; feasibility gates open |
 | AT1 | System architecture | Approved provider-neutral contracts, lifecycle, threat model, design and test seams | Pending |
 | AT2 | API provider | MyMemory transport, UTF-8 segmentation policy, capability manifest, consent/usage policy and mocked HTTP suite | Pending |
 | AT3 | Markdown pipeline | Validated span planning, reconstruction, preserved syntax/anchors/assets, cancellation and stale operation tests | Pending |
@@ -25,19 +25,23 @@ All v2 milestones are pending, even when related v1 code exists. Work incrementa
 
 ### AT0 — Discovery and legacy assessment
 
-1. Inspect the branch actually used for implementation (including the newer local changes if present). Inventory source, dependencies, tests, current UI and supported formats. Mark each component reuse/adapt/replace/defer with rationale and test evidence.
-2. Run separately authorized synthetic MyMemory FA→EN and no-VPN tests, verify byte/character restrictions, quota/accounting and acceptable terms. Do not infer universal access in Iran. Establish target document workload and quota UX, not a promise of unlimited translation.
-3. Confirm scope and technical baseline; keep prior implementations untouched during discovery.
+**Assessment basis.** Local `develop` at `e309e99145923990a2a949725bb5c4024a11a4bb` plus uncommitted translation edits, including Google and structured-label source and fixtures. Source snapshot SHA-256: `2203988365e9b66e505475918bb8bd96c50b53429bc16d1d7158ab707bffd704` (sorted repository paths, each followed by NUL and its binary SHA-256, covering the Translation folder, settings XAML/code-behind, MainWindow code-behind, viewer.html, desktop project and TranslationCore tracked/nonignored files). Evidence below is static inspection. Historical test results were not rerun.
 
-| Candidate | Initial disposition (not final) |
+| Component and current evidence | Decision and qualification needed |
 | --- | --- |
-| Parser, protected spans, reconstruction and structural validation | Reuse if parity and source invariants pass |
-| Provider contract, catalog, batch runner and session | Review/adapt at AT1; avoid duplicate coordinator |
-| Window cache / encrypted persistent SQLite | Review/adapt at AT4; no cross-provider stale reuse |
-| Preview switches, native settings, Markdown Save As, bundled PDF | Reuse/adapt after tests |
-| Azure quota/key and Google OAuth | Out of MVP; retain code until approved migration |
-| Offline sample mock | Test-only target; keep existing UX labeled until replacement |
-| Native M2M100 | Deferred; retain benchmark evidence |
+| `TranslationPlan` uses Markdig 0.36.2, source edits and reconstruction for Markdown and plain text. The desktop workflow excludes compatibility mode. | **Reuse** the planner. Verify exact protected spans, anchors and bundled renderer parity before accepting it for v2. |
+| `TranslationBatchRunner` and `TranslationCatalog` expose cancellable discovery, qualified directions and ordered segments. `TranslationSession` resolves misses, calls the cloud authorization seam and checks the active operation and original snapshot before commit. | **Adapt** the existing sequence for a versioned direction manifest, consent bound to uncached text, and ordered reassembly of multiple API pieces per segment. |
+| `SegmentKey` includes provider, revision, account, pair, options, context hashes and pipeline. The window cache and opt-in encrypted SQLite store use existing platform dependencies. | **Adapt** cache scope to identify the endpoint and epoch. Verify full hits cause no HTTP, disabled/expired entries are skipped, and cache purge leaves quota accounting intact. |
+| WPF settings offer a sample demo and Google project workflow. The WebView2 viewer switches variants, exports PDF and uses the host's separate Markdown Save As. `PreviewChecks` and `viewer-export.cjs` supply fixtures. | **Replace** credential-led setup for the v2 path with explicit provider, direction, volume, destination and optional email disclosure. **Reuse** preview/export subject to stale-result, source-alias, asset and mixed RTL/PDF checks. |
+| Azure transport, key store and usage ledger; Google v3 adapter and ADC/OAuth workflow. Azure and Google HTTP/policy fixtures exist. | **Defer** both providers. Their billing and credential assumptions do not establish MyMemory quota or consent behavior. |
+| `PreviewProvider` serves sample phrases through a mock handler. | **Remove after migration** the production demo entry only after a validated replacement, rollback plan and owner sign-off. Retain the deterministic test seam. |
+| `StructuredLabels` and `StructuredChecks` cover allowlisted JSON and simple Mermaid labels. The historical M2M100 CPU spike was deferred. | **Defer** structured translation to AT6 parity and visual checks. Keep native inference outside the API MVP. |
+
+**Missing requirements and risks.** No MyMemory adapter was identified. The proposed GET transport needs a fixed host, redirect rejection, a 500-UTF-8-byte limit per text piece, grapheme-safe splitting, ordering, envelope validation, bounded retries and redacted diagnostics. Persian text can reach the byte limit before the character budget. The design records daily limits of 5,000 characters anonymously and 50,000 with a valid email. Reset time, scope, retry charging and cross-instance accounting remain unverified. Query text and optional email leave the device; retention and acceptable use still require review.
+
+**Feasibility and next actions.** The recorded direct EN→FA smoke supports candidacy only. FA→EN, intended-network access without VPN, bilingual quality and representative document throughput remain unverified. Before accepting feasibility, agree on a representative document size and acceptable wait, estimate requests and daily budget for cache misses, and decide the warning/stop behavior and optional email policy. Review terms and retention, then obtain separate authorization for synthetic network checks in both directions. Record observed access and quota signals without exhausting the service.
+
+**Approval.** The owner approved the AT0 legacy assessment and authorized AT1 architecture only. MyMemory network access, quota behavior, workload, terms/retention and bilingual quality remain explicit qualification gates (V2-03, V2-08 and V2-09). V2-01 still requires architecture approval.
 
 ### AT1–AT2 — Contract and transport
 
