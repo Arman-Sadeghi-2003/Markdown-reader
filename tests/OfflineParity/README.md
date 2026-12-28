@@ -1,5 +1,7 @@
 # Reproduce the English–Persian CPU spike
 
+Historical T5 feasibility procedure. The native candidate is deferred and is not required for [API Translation System v2](../../docs/design/TRANSLATION_SYSTEM_DESIGN.md). This procedure and measured evidence remain available for reuse assessment.
+
 Run from the repository root on Windows x64 with .NET 10. Use a development directory outside the checkout for assets. The downloader retrieves approximately 4.93 GB of model weights and graphs, plus tokenizer/configuration files. It verifies upstream blob hashes before renaming completed downloads. Interrupted large transfers resume from range markers.
 
 The independent reference used Python 3.13, Transformers 5.15.0, PyTorch 2.13.0 and SentencePiece 0.2.2. Python is used for model acquisition and reference generation. The tested tokenizer is the C# runner.

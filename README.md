@@ -11,7 +11,7 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 
 ## Features
 
-- **Translation settings (Unreleased)** — optionally reuse encrypted translations across sessions, try an offline English/Persian translation mock, switch previews, export the active PDF and save derived Markdown. [User guide](docs/USER_GUIDE.md#translation-settings)
+- **Experimental translation settings (Unreleased, legacy workflow)** — try a limited offline English/Persian sample mock, optionally reuse encrypted translations, switch previews, export PDF and save derived Markdown. Not a general online translator. API-first v2 is planned, not implemented. [User guide](docs/USER_GUIDE.md#translation-settings)
 
 - **Windows file associations** — choose Markdown Reader in Explorer for `.md`, `.markdown`, `.mdown`, and `.mkd`. See [Opening a file](docs/USER_GUIDE.md#opening-a-file).
 
@@ -41,13 +41,14 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 - [User guide](docs/USER_GUIDE.md)
 - [Development](docs/DEVELOPMENT.md)
 - [Issue and feature register](docs/ISSUE_FEATURE_REGISTER.md)
-- [Proposed translation design](docs/design/TRANSLATION_SYSTEM_DESIGN.md)
-- [Translation implementation plan](docs/planning/translation-feature-implementation.md)
+- [API translation v2 design (proposed)](docs/design/TRANSLATION_SYSTEM_DESIGN.md)
+- [API translation v2 roadmap](docs/planning/translation-feature-implementation.md)
+- [Historical translation design](docs/archive/TRANSLATION_SYSTEM_DESIGN_v1.md) and [implementation evidence](docs/archive/translation-feature-implementation-v1.md)
 - [Historical issues](docs/archive/LEGACY_ISSUES.md)
 
 ## Proposed features
 
-Document translation, briefing and text to speech are proposals, not implemented features. The proposed translation MVP uses provider-driven multilingual language selection, with English ↔ Persian as mandatory primary QA pairs and additional languages enabled only after qualification.
+API-based document translation v2 is a fresh proposal using MyMemory as the first online candidate, with English ↔ Persian qualification and later additional languages. Existing experimental translation components are reuse candidates, not v2 completion evidence. Ordinary viewing remains offline; no local AI model or mandatory key is planned. Briefing and text to speech remain proposals.
 
 ## License
 

@@ -68,9 +68,11 @@ The solution built with zero warnings and the isolated Windows registry regressi
 - Area and impact: Read-only document preview and derived translation variants.
 - Evidence and expected behavior: The current viewer renders the original document. The approved plan calls for explicit translation of eligible content while preserving structure, source bytes and existing offline viewing.
 - Developer approval: Approved the proposed T0 defaults, selected Azure F0 with region pending, and requested starting T1 with the fake provider.
-- Action and validation: The host now binds batches to document sessions. Offline regression tests cover paragraph reconstruction, rejected markup, cancellation and late replies after opening another document. Document integration and release gates are tracked in the [implementation plan](planning/translation-feature-implementation.md).
+- Action and validation: The host now binds batches to document sessions. Offline regression tests cover paragraph reconstruction, rejected markup, cancellation and late replies after opening another document. Historical integration and release gates are preserved in the [v1 plan](archive/translation-feature-implementation-v1.md).
 
-- T5 feasibility: exact tokenizer and decoder parity on 100 cases. The current CPU candidate is deferred after the local latency gate. See the [benchmark evidence](planning/translation-feature-implementation.md#t5--qualify-the-optional-offline-provider).
+- T5 feasibility: exact tokenizer and decoder parity on 100 cases. The current CPU candidate is deferred after the local latency gate. See the [benchmark evidence](archive/translation-feature-implementation-v1.md#t5--qualify-the-optional-offline-provider).
+
+- Revised direction (2026-12-28): owner requested a fresh online API translation system with selective legacy reuse and requested the GitHub documentation update. This supersedes the active T0–T7 roadmap, not historical implementation records. MyMemory direct EN→FA smoke succeeded; v2 application implementation and live bilingual qualification are pending. Track AT0–AT7 in the [active plan](planning/translation-feature-implementation.md) and [design](design/TRANSLATION_SYSTEM_DESIGN.md). No code retirement or release approval implied.
 
 ## Entry template
 

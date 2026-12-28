@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Replaced the active translation design and roadmap with API-first v2 (AT0–AT7), with MyMemory as the first prototype candidate and selective reuse of legacy components. Archived the previous design and milestone evidence, documented direct API smoke results and remaining qualification, and aligned README, architecture, user/development guides and IFR-004. Documentation only; no application implementation, provider removal or release version change.
+
 - Clarified agent scope, bounded repository exploration, third-party library exclusions and risk-based validation; aligned development guidance while preserving change tracking and approval requirements.
 
 - Completed the M2M100 CPU feasibility spike. Tokenizer IDs, greedy decoder outputs and decoded text matched the reference on all 100 English/Persian cases. Added a reproducible runner, bundle verification and CPU benchmark. Deferred the FP32 offline provider after it processed 8,027 of 10,000 input characters within the 120-second test window.
