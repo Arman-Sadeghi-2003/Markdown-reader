@@ -20,6 +20,11 @@ internal static class PreviewChecks
             var result = await session.TranslateAsync(provider, new("en","fa"), PreviewProvider.Directions);
             if (progress != 3 || provider.Changed != 2 || !result.Markdown.StartsWith("# راهنما"))
                 throw new Exception("Mock preview or progress mismatch");
+            const string unmatched = "hello this is test";
+            session.SetDocument(new("unmatched", unmatched));
+            var unchanged = await session.TranslateAsync(provider, new("en","fa"), PreviewProvider.Directions);
+            if (unchanged.ProviderId != "offline-preview" || unchanged.ChangedSegments != 0 || unchanged.Markdown != unmatched)
+                throw new Exception("Unexpected offline demo result for an unmatched sentence");
             await MarkdownSave.SaveAsync(source, target, result.Markdown, count => count == 1, () => true);
             if (await File.ReadAllTextAsync(target) != result.Markdown || await File.ReadAllTextAsync(source) != text ||
                 !(await File.ReadAllBytesAsync(Path.Combine(directory, "local.png"))).SequenceEqual(new byte[] {1,2,3}))

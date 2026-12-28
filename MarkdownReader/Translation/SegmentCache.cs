@@ -18,7 +18,7 @@ internal sealed record SegmentKey(CacheScope Scope, LanguagePair Pair, SourceMod
         var start = Math.Max(0, edit.Start - radius);
         var end = edit.Start + edit.Text.Length;
         return new(scope, pair, doc.Mode, Digest(edit.Text), Digest(doc.Source[start..edit.Start]),
-            Digest(doc.Source.Substring(end, Math.Min(radius, doc.Source.Length - end))), "markdig-0.36.2/plan-1");
+            Digest(doc.Source.Substring(end, Math.Min(radius, doc.Source.Length - end))), "markdig-0.36.2/plan-2");
     }
 
     private static string Digest(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));

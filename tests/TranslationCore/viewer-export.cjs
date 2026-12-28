@@ -44,6 +44,7 @@ async function main() {
       return r.result.value;
     }
     await call('Page.enable');
+    await call('Emulation.setFocusEmulationEnabled',{enabled:true});
     await call('Page.addScriptToEvaluateOnNewDocument',{source:
       "window.chrome ??= {}; window.chrome.webview = new EventTarget(); window.chrome.webview.postMessage = () => {}; window.alert = s => {throw Error(s)};"});
     await call('Page.setDownloadBehavior',{behavior:'allow', downloadPath:temp});
@@ -81,8 +82,32 @@ async function main() {
       console.log('Mocked WPF translation, MyMemory label and both preview selections passed.');
       return;
     }
-    await evaluate("window.__renderMarkdown('# Guide',false,'test')");
-    await evaluate("chrome.webview.dispatchEvent(new MessageEvent('message',{data:{type:'translation-preview', documentId:'test',operationId:'op',markdown:'# راهنما',target:'fa',source:'en',changed:1,total:1}}))");
+    const fixture = JSON.parse(execFileSync('dotnet', ['run', '--no-build', '--project', __dirname, '--', '--viewer-fixture'], {encoding:'utf8'}));
+    const google = JSON.parse(execFileSync('dotnet', ['run', '--no-build', '--project', __dirname, '--', '--google-viewer-fixture'], {encoding:'utf8'}));
+    async function inspect(labels) {
+      await evaluate('previewDiagramsReady');
+      assert.deepEqual(await evaluate(`['.priority-labels strong','.priority-labels span','.milestone-id','.roadmap strong','.milestone-description', '.mermaid .nodeLabel','.mermaid .node:last-child .nodeLabel'].map(s=>document.querySelector('#output '+s)?.textContent)`),labels);
+      assert.equal(await evaluate("document.querySelectorAll('#output .priority-track .filled').length"),4);
+      assert.equal(await evaluate("document.querySelectorAll('#output .mermaid .node').length"),2);
+      assert.equal(await evaluate("document.querySelectorAll('#output .mermaid path.flowchart-link').length"),1);
+      await evaluate("zoomMermaid('mermaid-0','in')");
+      assert.equal(await evaluate("document.querySelector('.mermaid-content').style.getPropertyValue('--mermaid-zoom')"),'1.12');
+      assert.equal(await evaluate(`(() => {
+        const viewport = document.querySelector('.mermaid-viewport');
+        viewport.style.width = '80px';
+        viewport.scrollLeft = 0;
+        document.querySelector('.mermaid-wrapper').dispatchEvent(new PointerEvent('pointerenter'));
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',cancelable:true}));
+        const moved = viewport.scrollLeft > 0;
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'0',ctrlKey:true,cancelable:true}));
+        viewport.style.removeProperty('width');
+        return moved && !document.querySelector('.mermaid-content').style.getPropertyValue('--mermaid-zoom');
+      })()`),true);
+    }
+    await evaluate(`window.__renderMarkdown(${JSON.stringify(fixture.original)},false,'test')`);
+    await inspect(['Hello','Very high','M1','Introduction','Hello world','Hello','World']);
+    await evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:{type:'translation-preview', documentId:'test',operationId:'op',markdown:${JSON.stringify(fixture.translated)},target:'fa',source:'en',changed:6,total:6}}))`);
+    await inspect(['سلام','Very high','M1','مقدمه','سلام جهان','سلام','جهان']);
     assert.equal(await evaluate("document.querySelector('#output h1').textContent"),'راهنما');
     assert.equal(await evaluate("document.querySelector('#output').lang"),'fa');
     await evaluate('downloadAsPDF()');
@@ -96,8 +121,28 @@ async function main() {
     }
     assert.equal(pdfs.length,2);
     assert.ok(pdfs.some(name=>name.includes('-fa-')));
-    for (const pdf of pdfs) assert.equal((await fs.readFile(path.join(temp,pdf))).subarray(0,5).toString(),'%PDF-');
-    console.log('Bundled viewer switched variants and exported original and Persian PDFs.');
+    for (const pdf of pdfs) {
+      const content = (await fs.readFile(path.join(temp,pdf))).toString('latin1');
+      assert.ok(content.startsWith('%PDF-'));
+      assert.match(content,/\/Subtype\s*\/Image/);
+      assert.ok(!content.includes('[Diagram]'));
+    }
+    await evaluate(`window.__renderMarkdown(${JSON.stringify(google.original)},false,'google-doc')`);
+    const message = {...google, type:'translation-preview', documentId:'google-doc', operationId:'google-op',
+      target:'fa', source:'en', changed:2, total:2};
+    await evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(message)}}))`);
+    assert.equal(await evaluate("document.querySelector('#output h1').textContent"),'سلام');
+    assert.match(await evaluate("document.querySelector('#variantStatus').textContent"),/^Google Cloud Translation/);
+    await evaluate("window.__renderMarkdown('hello this is test',false,'demo-doc'); setDirection('ltr')");
+    const unmatched = {...message, documentId:'demo-doc', provider:'offline-preview', changed:0, total:1,
+      markdown:'hello this is test'};
+    await evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(unmatched)}}))`);
+    assert.deepEqual(await evaluate(`[document.querySelector('#output p').textContent, currentDirection,
+      document.querySelector('#output').lang, document.querySelector('#variant').value,
+      document.querySelector('#saveTranslation').disabled, document.querySelector('#variantStatus').hidden]`),
+      ['hello this is test','ltr','','original',true,false]);
+    assert.match(await evaluate("document.querySelector('#variantStatus').textContent"),/No offline demo phrases matched/);
+    console.log('Bundled viewer displayed the mocked Google result and exported original and Persian fixture PDFs.');
   } finally {
     socket?.close(); edge.kill(); await closed;
     await fs.rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});

@@ -44,6 +44,8 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
         else if (doc.Mode == SourceMode.Markdown)
         {
             var tree = Markdown.Parse(source, Parser);
+            if (!apiPipeline)
+                foreach (var fence in tree.Descendants<FencedCodeBlock>()) StructuredLabels.Read(fence, source, Add);
             // Keep heading IDs stable whenever a local destination may reference them.
             var retainHeadings = tree.Descendants<LinkInline>().Any(link =>
                 Uri.UnescapeDataString(link.Url ?? "").StartsWith('#'));
@@ -73,6 +75,7 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
                 if (raw.Trim() == literal.Content.ToString().Trim()) Add(span.Start, raw);
             }
         }
+        edits.Sort((a, b) => a.Start.CompareTo(b.Start));
         var preserved = new List<ProtectedRange>();
         int end = 0;
         foreach (var edit in edits)
@@ -117,6 +120,7 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
     private static IEnumerable<string> Fingerprint(string source) =>
         Markdown.Parse(source, Parser).Descendants().Select(node => node switch
         {
+            FencedCodeBlock fence => $"fence:{fence.Info}:{StructuredLabels.Read(fence, source, (_, _) => { })}",
             HeadingBlock heading => $"heading:{heading.Level}",
             LinkInline link => $"link:{link.IsImage}:{link.Url}:{link.Title}",
             CodeInline code => "code:" + code.Content,

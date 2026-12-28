@@ -21,12 +21,26 @@ if (args.Contains("--mymemory"))
     await MyMemoryChecks.Run();
     return;
 }
+if (args.Contains("--google-viewer-fixture"))
+{
+    var google = await GoogleChecks.CheckDesktopWorkflow();
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { original = google.Original.Source,
+        markdown = google.Markdown, provider = google.ProviderId }));
+    return;
+}
+var fixture = await StructuredChecks.RunAsync();
+if (args.Contains("--viewer-fixture"))
+{
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(fixture));
+    return;
+}
 await MyMemoryChecks.Run();
 await MyMemoryChecks.Pipeline();
 await MyMemoryChecks.Cache();
 await PreviewChecks.RunAsync();
 await PersistentChecks.RunAsync();
 await AzureChecks.RunAsync();
+await GoogleChecks.RunAsync();
 await AzurePolicyChecks.RunAsync();
 var pair = new LanguagePair("en", "fa");
 var scriptPair = new LanguagePair("en", "zh-Hant");
