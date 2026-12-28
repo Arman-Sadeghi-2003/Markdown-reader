@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Enabled scoped MyMemory reuse in the session and opt-in encrypted SQLite caches. Full hits use no API quota, partial hits send only misses, and window entries now expire after 30 days. Added mocked request and allocation measurements.
+
 - Connected MyMemory to the host document session for Markdown and plain text. The pipeline correlates consent and results, preserves protected spans and rejects invalid, incomplete or stale results before publication. Added mocked pipeline checks.
 
 - Added the internal MyMemory API provider with UTF-8 request splitting, consent, shared local quota reservations, bounded retries and mocked transport checks. Desktop integration and live qualification remain pending.

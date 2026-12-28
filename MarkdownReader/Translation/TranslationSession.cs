@@ -15,14 +15,27 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
     internal bool PersistentEnabled => persistence?.Enabled == true;
     internal void SetPersistence(bool enabled)
     {
-        lock (gate) { persistence?.SetEnabled(enabled); cache = new(); }
+        lock (gate) { active?.CancelAsync(); persistence?.SetEnabled(enabled); cache = new(); }
     }
     internal void ClearCache()
     {
         lock (gate) { active?.CancelAsync(); persistence?.Clear(); cache = new(); }
     }
 
-    internal bool ReuseEnabled { get; set; } = true;
+    private bool reuseEnabled = true;
+    internal bool ReuseEnabled
+    {
+        get { lock (gate) return reuseEnabled; }
+        set
+        {
+            lock (gate)
+            {
+                if (reuseEnabled == value) return;
+                active?.CancelAsync();
+                reuseEnabled = value;
+            }
+        }
+    }
 
     internal DocumentSnapshot? CurrentDocument { get { lock (gate) return document; } }
 
@@ -45,7 +58,7 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
         CancellationToken cancellation = default, string? email = null)
     {
         using var provider = new MyMemoryTranslator((disclosure, token) => consent(snapshot, disclosure, token), email);
-        return await TranslateAsync(provider, pair, qualified, cancellation, useCache: false, expectedDocument: snapshot)
+        return await TranslateAsync(provider, pair, qualified, cancellation, expectedDocument: snapshot)
             .ConfigureAwait(false);
     }
 
@@ -68,6 +81,7 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
         lock (gate)
         {
             if (expectedDocument != null && !ReferenceEquals(document, expectedDocument)) throw new OperationCanceledException();
+            useCache &= reuseEnabled;
             original = document ?? throw new InvalidOperationException("No active document.");
             active?.CancelAsync();
             active = operation;

@@ -4,6 +4,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mail;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -23,11 +24,12 @@ internal sealed record MyMemoryDisclosure(Guid Operation, LanguagePair Pair, int
     internal const int MaximumAttempts = 3;
 }
 
-internal sealed class MyMemoryTranslator : ITranslationProvider, IDisposable
+internal sealed class MyMemoryTranslator : ITranslationProvider, ISessionCacheProvider, IDisposable
 {
     private static readonly ProviderCapabilities Manifest = new("mymemory", "get-v1",
         new LanguagePair[] { new("en", "fa"), new("fa", "en") }.ToFrozenSet(), false);
     private static readonly UTF8Encoding Utf8 = new(false, true);
+    public CacheScope CacheScope { get; }
     private readonly MyMemoryBudget budget;
     private readonly Func<MyMemoryDisclosure, CancellationToken, Task<bool>> consent;
     private readonly string? email;
@@ -45,6 +47,9 @@ internal sealed class MyMemoryTranslator : ITranslationProvider, IDisposable
     {
         if (email != null && (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email))
             throw new MyMemoryException(MyMemoryFailure.Input);
+        var account = email == null ? "anonymous" : Convert.ToHexString(SHA256.HashData(Utf8.GetBytes(email)));
+        CacheScope = new(Manifest.ProviderId, Manifest.Revision, account,
+            $"https://{MyMemoryDisclosure.Destination}/get;mt=1;split=1;api-plan=1");
         this.email = email;
         this.budget = budget;
         this.consent = consent;

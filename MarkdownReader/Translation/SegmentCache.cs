@@ -25,20 +25,32 @@ internal sealed record SegmentKey(CacheScope Scope, LanguagePair Pair, SourceMod
 }
 
 // Access under the owning session's gate. FIFO bounds both payload size and metadata.
-internal sealed class SegmentCache
+internal sealed class SegmentCache(TimeProvider? clock = null)
 {
     private readonly Dictionary<SegmentKey, string> entries = new();
-    private readonly Queue<SegmentKey> order = new();
+    private readonly Queue<(SegmentKey Key, DateTimeOffset Expires)> order = new();
+    private readonly TimeProvider time = clock ?? TimeProvider.System;
     private int characters;
-    internal bool TryGet(SegmentKey key, out string? text) => entries.TryGetValue(key, out text);
+    internal bool TryGet(SegmentKey key, out string? text)
+    {
+        Trim();
+        return entries.TryGetValue(key, out text);
+    }
     internal void Add(SegmentKey key, string text)
     {
+        Trim();
         if (text.Length > 1_000_000 || !entries.TryAdd(key, text)) return;
-        order.Enqueue(key);
+        order.Enqueue((key, time.GetUtcNow().AddDays(30)));
         characters += text.Length;
-        while (order.Count > 4096 || characters > 1_000_000)
+        Trim();
+    }
+
+    private void Trim()
+    {
+        var now = time.GetUtcNow();
+        while (order.TryPeek(out var first) && (first.Expires <= now || order.Count > 4096 || characters > 1_000_000))
         {
-            var oldest = order.Dequeue();
+            var oldest = order.Dequeue().Key;
             characters -= entries[oldest].Length;
             entries.Remove(oldest);
         }

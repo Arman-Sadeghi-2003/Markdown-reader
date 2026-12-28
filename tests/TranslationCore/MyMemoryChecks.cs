@@ -25,6 +25,126 @@ internal static class MyMemoryChecks
         catch (MyMemoryException ex) when (ex.Reason == expected && ex.Message == expected.ToString()) { return; }
         throw new Exception("Expected " + expected);
     }
+    internal static async Task Cache()
+    {
+        var dir = Directory.CreateTempSubdirectory("mymemory-cache-");
+        try
+        {
+            var clock = new Clock();
+            var store = new PersistentCache(Path.Combine(dir.FullName, "cache"), clock);
+            var budget = new MyMemoryBudget(Path.Combine(dir.FullName, "quota"), clock);
+            var session = new TranslationSession(store);
+            var forward = new LanguagePair("en","fa");
+            var reverse = new LanguagePair("fa","en");
+            var qualified = new HashSet<LanguagePair> { forward, reverse };
+            var queries = new List<string>();
+            int consents = 0;
+            MyMemoryTranslator Create(string? email = null) => new((_, _) =>
+            {
+                consents++;
+                return Task.FromResult(true);
+            }, email, budget, new Handler((req, _) =>
+            {
+                queries.Add(HttpUtility.ParseQueryString(req.RequestUri!.Query)["q"]!);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {
+                    Content = new StringContent("""{"responseStatus":200,"responseData":{"translatedText":"Translated"}}""") });
+            }), TimeSpan.Zero);
+
+            using var provider = Create();
+            // The protected spacer exceeds the key's context radius on either side of each paragraph.
+            string spacer = "\n\n```\n" + new string('x', 300) + "\n```\n\n";
+            var paragraphs = Enumerable.Range(0, 24).Select(i => "Paragraph " + (char)('a' + i)).ToArray();
+            var doc = new DocumentSnapshot("bench", string.Join(spacer, paragraphs));
+            int issued = 0;
+            async Task Measure(string label, int hits, int requests)
+            {
+                int usage = budget.Used(default), approvals = consents;
+                var allocated = GC.GetTotalAllocatedBytes(true);
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                var result = await session.TranslateAsync(provider,forward,qualified);
+                timer.Stop();
+                long bytes = GC.GetTotalAllocatedBytes(true) - allocated;
+                Check(result.CacheHits == hits && result.ChangedSegments == paragraphs.Length &&
+                    queries.Count - issued == requests && consents - approvals == (requests == 0 ? 0 : 1),label);
+                Check(budget.Used(default) - usage == queries.Skip(issued).Sum(q => q.Length), "quota " + label);
+                Console.WriteLine($"{label}: {requests} GETs, {hits} hits, {timer.Elapsed.TotalMilliseconds:F1} ms, {bytes:N0} managed bytes allocated");
+                issued = queries.Count;
+            }
+            session.SetDocument(doc);
+            await Measure("window cold",0,24);
+            await Measure("window warm",24,0);
+            doc = doc with { Source = doc.Source.Replace("Paragraph m","Revised paragraph") };
+            session.SetDocument(doc);
+            await Measure("window partial",23,1);
+            Check(queries.Last() == "Revised paragraph","wrong partial payload");
+            int retained = budget.Used(default);
+            session.ClearCache();
+            Check(budget.Used(default) == retained,"quota after purge");
+            session.SetPersistence(true);
+            session.ReuseEnabled = false;
+            await Measure("disabled",0,24);
+            session.ReuseEnabled = true;
+            await Measure("disk cold after bypass",0,24);
+            session = new TranslationSession(store);
+            session.SetDocument(doc);
+            await Measure("disk warm after reopening",24,0);
+            session.ReuseEnabled = false;
+            await Measure("disabled with warm disk",0,24);
+            session.ReuseEnabled = true;
+            using var other = Create("other@example.org");
+            Check((await session.TranslateAsync(other,forward,qualified)).CacheHits == 0,"account isolation");
+            Check((await session.TranslateAsync(provider,reverse,qualified)).CacheHits == 0,"direction isolation");
+            var plan = TranslationPlan.Create(doc,default,true);
+            var key = SegmentKey.Create(provider.CacheScope, forward, doc, plan.Edits[0]);
+            var generation = store.Read([key]).Generation!;
+            foreach (var isolated in new[] { key with { Scope = key.Scope with { Provider = "other" } },
+                key with { Scope = key.Scope with { Revision = "next" } },
+                key with { Scope = key.Scope with { Options = "other" } }, key with { Pipeline = "next" } })
+                Check(store.Read([isolated]).Hits.Count == 0,"configuration isolation");
+            var previous = session.Variant;
+            store.Store(generation,[key],[new(0,"[bad](url)")]);
+            int before = queries.Count;
+            try { await session.TranslateAsync(provider,forward,qualified); throw new Exception("accepted invalid cached Markdown"); }
+            catch (InvalidDataException) { }
+            Check(ReferenceEquals(session.Variant, previous) && before == queries.Count,"invalid cached publication");
+            // Hold one window at consent while another clears the database and commits a new generation.
+            var pendingConsent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var resume = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var oldSession = new TranslationSession(store);
+            var oldDoc = new DocumentSnapshot("old","Earlier");
+            oldSession.SetDocument(oldDoc);
+            using var slow = new MyMemoryTranslator((_, _) =>
+            {
+                pendingConsent.SetResult();
+                return resume.Task;
+            }, null, budget, new Handler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new StringContent("""{"responseStatus":200,"responseData":{"translatedText":"Earlier result"}}""") })),
+                TimeSpan.Zero);
+            var pending = oldSession.TranslateAsync(slow,forward,qualified);
+            await pendingConsent.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            int usageBeforeClear = budget.Used(default);
+            session.ClearCache();
+            Check(budget.Used(default) == usageBeforeClear,"cross-window purge altered quota");
+            var newer = new DocumentSnapshot("new","Later");
+            session.SetDocument(newer);
+            await session.TranslateAsync(provider,forward,qualified);
+            resume.SetResult(true);
+            await pending;
+            var oldKey = SegmentKey.Create(slow.CacheScope, forward, oldDoc, new(0,oldDoc.Source));
+            Check(store.Read([oldKey]).Hits.Count == 0,"late writer repopulated cleared generation");
+            var warm = await session.TranslateMyMemoryAsync(newer,forward,qualified,
+                (_,_,_) => throw new Exception("full hit entered consent"));
+            Check(warm.CacheHits == 1 && warm.Markdown == "Translated","host entry point cache reuse");
+            key = SegmentKey.Create(provider.CacheScope, forward, newer, new(0,newer.Source));
+            var window = new SegmentCache(clock);
+            window.Add(key,"valid");
+            clock.Now = clock.Now.AddDays(30);
+            Check(!window.TryGet(key,out _) && store.Read([key]).Hits.Count == 0,"cache expiry");
+            Console.WriteLine("MyMemory cache checks passed.");
+        }
+        finally { dir.Delete(true); }
+    }
+
     internal static async Task Pipeline()
     {
         var dir = Directory.CreateTempSubdirectory("mymemory-pipeline-");

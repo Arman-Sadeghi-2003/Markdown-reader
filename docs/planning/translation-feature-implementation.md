@@ -10,7 +10,7 @@
 
 ## Milestones
 
-The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 is approved. AT3 is approved. AT4 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
+The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 is approved. AT3 is approved. AT4 is approved. AT5 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
 
 | ID | Deliverable | Exit evidence | Status |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ The owner approved AT0 discovery and the legacy reuse decisions. AT1 architectur
 | AT1 | System architecture | Approved provider-neutral contracts, lifecycle, threat model, design and test seams | Approved |
 | AT2 | API provider | MyMemory transport, UTF-8 segmentation policy, capability manifest, consent/usage policy and mocked HTTP suite | Approved |
 | AT3 | Markdown pipeline | Validated span planning, reconstruction, preserved syntax/anchors/assets, cancellation and stale operation tests | Approved |
-| AT4 | Caching and performance | Cache isolation, reuse/invalidation/clear, quota/reservation concurrency, measured bounded performance | Pending |
+| AT4 | Caching and performance | Cache isolation, reuse/invalidation/clear, quota/reservation concurrency, measured bounded performance | Approved |
 | AT5 | UI integration | Explicit real API provider and source/target; consent, progress/cancel/error and accessible variant switch | Pending |
 | AT6 | Export and structured content | Original/derived export, Markdown Save As, RTL/PDF visual review; structured subset only if qualified | Pending |
 | AT7 | Release and migration | Bilingual/live/no-VPN tests, terms/privacy, full applicable regressions, rollback and owner sign-off | Pending |
@@ -63,7 +63,19 @@ The mocked `--mymemory-pipeline` fixture checks exact reconstructed Markdown, pr
 
 ### AT4 — Caching and performance
 
-Cache validated misses, skip network on full hits and scope by provider/epoch/pair/options/account; leave ledger unaffected by cache purge. Measure request count, duration and memory on representative documents without bypassing service limits.
+MyMemory now participates in the existing per-window FIFO and optional Windows-user-encrypted SQLite cache. Cache hits and translated misses pass the same reconstruction and structural validation before publication. The FIFO bounds entries to 4,096 and translated text to one million UTF-16 units. Both stores expire entries at 30 days. The disk store retains its existing 100 MiB encrypted payload budget and generation guard against late writes after a clear. Quota reservations remain separate.
+
+One Windows run of `dotnet run --project tests/TranslationCore --no-restore -- --mymemory-cache` used 24 short Markdown paragraphs separated by protected fences, a deterministic HTTP handler and zero artificial pacing. Timings include local planning, validation and SQLite work. Allocations are process-wide managed allocations during the operation, not peak memory.
+
+| Scenario | Mock GETs | Cache hits | Elapsed | Allocated |
+| --- | ---: | ---: | ---: | ---: |
+| Cold window | 24 | 0 | 471.7 ms | 1.94 MiB |
+| Warm window | 0 | 24 | 2.1 ms | 0.16 MiB |
+| One edited paragraph | 1 | 23 | 15.4 ms | 0.18 MiB |
+| Cold persistent cache | 24 | 0 | 398.8 ms | 0.88 MiB |
+| Reopened persistent cache | 0 | 24 | 10.2 ms | 0.22 MiB |
+
+The fixture asserts request, consent and quota counts, account/direction/configuration isolation, disabled bypass, invalid cached Markdown rejection, expiry and clear during another window's operation. Existing persistent-cache checks also passed for ciphertext corruption and payload eviction. Live latency, throughput and renderer parity remain unverified. The owner approved AT4.
 
 ### AT5–AT6 — User workflow and exports
 
