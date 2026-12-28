@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Added the internal MyMemory API provider with UTF-8 request splitting, consent, shared local quota reservations, bounded retries and mocked transport checks. Desktop integration and live qualification remain pending.
+
 - Recorded the approved AT1 translation architecture, including consent and quota boundaries, cancellation and acceptance scenarios.
 
 - Recorded the owner-approved AT0 source inventory and reuse decisions, retaining unresolved MyMemory feasibility checks as qualification gates. Reconciled local legacy translation notes with the v2 documentation reset.

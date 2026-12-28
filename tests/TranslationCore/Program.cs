@@ -1,5 +1,11 @@
 ﻿using MarkdownReader.Translation;
 
+if (args.Contains("--mymemory"))
+{
+    await MyMemoryChecks.Run();
+    return;
+}
+await MyMemoryChecks.Run();
 await PreviewChecks.RunAsync();
 await PersistentChecks.RunAsync();
 await AzureChecks.RunAsync();

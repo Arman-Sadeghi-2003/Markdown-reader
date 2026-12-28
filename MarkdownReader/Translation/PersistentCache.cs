@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -17,6 +17,7 @@ internal sealed class PersistentCache(string directory, TimeProvider clock, long
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
         return true;
     });
+    internal static void InitializeSqlite() => _ = Native.Value;
     private string Marker => Path.Combine(directory, "enabled");
     private string Database => Path.Combine(directory, "segments.sqlite");
 

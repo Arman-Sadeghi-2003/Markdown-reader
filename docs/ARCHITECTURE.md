@@ -50,6 +50,10 @@ The translation session stores validated segment results in a per-window FIFO ca
 
 The optional persistent tier uses Microsoft.Data.Sqlite.Core and the Windows system SQLite provider. A per-user mutex serializes transactions and cache resets. SQLite indexes hashed keys and stores timestamps alongside DPAPI CurrentUser ciphertext bound to each key. The 100 MiB limit applies to encrypted payload bytes. Opt-in state and the database live in `%LOCALAPPDATA%/MarkdownReader/TranslationCache`. Cache deletion is logical; metadata remains visible to the Windows user. Cache resets leave quota and credentials intact.
 
+### MyMemory API provider (AT2)
+
+The internal `MyMemoryTranslator` implements `ITranslationProvider` for explicitly selected English/Persian directions. Discovery uses a local manifest. After local preflight and caller-supplied consent, the adapter sends eligible pieces to the fixed MyMemory GET endpoint. It bounds response size, rejects redirects and reassembles results by segment. `MyMemoryBudget` reserves each attempt in a separate per-user SQLite database. The desktop provider selector continues to use the legacy workflows.
+
 ### Proposed API-first replacement
 
 The owner has requested an API-first v2 reset. [Active design](design/TRANSLATION_SYSTEM_DESIGN.md) and [roadmap](planning/translation-feature-implementation.md) describe planned behavior, not changes to this implemented architecture. MyMemory is the first online candidate; earlier parser, session, cache and export components will be assessed for reuse. The legacy Azure/mock workflow and deferred ONNX evidence remain intact until a validated migration. See [historical implementation evidence](archive/translation-feature-implementation-v1.md).

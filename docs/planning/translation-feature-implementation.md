@@ -1,6 +1,6 @@
 # API Translation System v2.0 — implementation plan
 
-**Status:** new proposed baseline, 2026-12-28. Documentation reset requested by the owner; implementation is not started. The previous T0–T7 roadmap is superseded, not erased. See the [archived plan](../archive/translation-feature-implementation-v1.md), [archived design](../archive/TRANSLATION_SYSTEM_DESIGN_v1.md), and [active design/gates](../design/TRANSLATION_SYSTEM_DESIGN.md).
+**Status:** new proposed baseline, 2026-12-28. Documentation reset requested by the owner; AT2 provider implementation approved. The previous T0–T7 roadmap is superseded, not erased. See the [archived plan](../archive/translation-feature-implementation-v1.md), [archived design](../archive/TRANSLATION_SYSTEM_DESIGN_v1.md), and [active design/gates](../design/TRANSLATION_SYSTEM_DESIGN.md).
 
 ## Evidence and scope
 
@@ -10,13 +10,13 @@
 
 ## Milestones
 
-The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
+The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 is approved. AT3 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
 
 | ID | Deliverable | Exit evidence | Status |
 | --- | --- | --- | --- |
 | AT0 | Discovery and legacy assessment | Exact source inventory, provider/network/terms/quota feasibility, explicit reuse decisions and owner approval | Assessment approved; feasibility gates open |
 | AT1 | System architecture | Approved provider-neutral contracts, lifecycle, threat model, design and test seams | Approved |
-| AT2 | API provider | MyMemory transport, UTF-8 segmentation policy, capability manifest, consent/usage policy and mocked HTTP suite | Pending |
+| AT2 | API provider | MyMemory transport, UTF-8 segmentation policy, capability manifest, consent/usage policy and mocked HTTP suite | Approved |
 | AT3 | Markdown pipeline | Validated span planning, reconstruction, preserved syntax/anchors/assets, cancellation and stale operation tests | Pending |
 | AT4 | Caching and performance | Cache isolation, reuse/invalidation/clear, quota/reservation concurrency, measured bounded performance | Pending |
 | AT5 | UI integration | Explicit real API provider and source/target; consent, progress/cancel/error and accessible variant switch | Pending |
@@ -49,7 +49,11 @@ The [integration decisions](../design/TRANSLATION_SYSTEM_DESIGN.md#at1-integrati
 
 ### AT2 — Contract and transport
 
-Agree boundaries and error/consent model before coding. Use injected `HttpClient`/handler, explicit pair manifest and provider revision; fixed HTTPS GET, one piece ≤500 UTF-8 bytes, strict HTTP/envelope validation, no logged text/URI/email and no contribution calls. Unit-test Unicode boundaries (including ZWNJ and surrogate pairs), encoded query parameters, IDs/order, timeouts, Retry-After, malformed/quota replies and cancellation. Verify explicit consent, daily budget and optional email policy. A fake provider is a test seam, not a live translator.
+The internal MyMemory adapter implements the shared provider contract with explicit EN-to-FA and FA-to-EN prototype capabilities. Its operation-bound consent callback receives the direction, optional email, uncached UTF-16 units, request count and local budget warning. The caller supplies eligible spans and binds consent to the active document. Desktop selection and document lifecycle integration remain later milestones.
+
+Each GET carries at most 500 UTF-8 bytes of source text. Sequential dispatch, per-attempt reservations, capped Retry-After, two retries, cancellation and response validation apply before returning ordered segments. The per-user SQLite ledger survives cache clears. The rolling 24-hour window and UTF-16 accounting are local safeguards. Provider-reported exhaustion stops the job.
+
+**Validation and approval.** The desktop project built with zero warnings and errors. The isolated mocked checks passed with `dotnet run --project tests/TranslationCore --no-restore -- --mymemory`. They cover encoded requests, both directions, byte boundaries, grapheme handling, consent refusal, ordered reassembly, malformed/oversized replies, transient recovery, ambiguous timeouts, cancellation and competing reservations. The owner approved AT2. Live network, terms, provider accounting, workload and quality qualification remain open.
 
 ### AT3–AT4 — Core and cache
 
