@@ -33,6 +33,7 @@ namespace MarkdownReader
 		// state, so we re-open this from disk once the fresh page is ready.
 		private string? _currentPath;
 		private string? _imageDocumentId;
+        private readonly Translation.MarkdownSaveCommand saveMarkdown = new();
 		private int _openRequest;
 		private readonly Translation.TranslationSession _translation = new(Translation.PersistentCache.ForUser());
 
@@ -250,7 +251,13 @@ namespace MarkdownReader
 			if (request is { Type: "save-translation" } && request.DocumentId == _imageDocumentId &&
                 _translation.Variant is { } variant && variant.OperationId.ToString() == request.Path)
             {
-                await SaveTranslationAsync(path, variant);
+                bool Current() => IsLoaded && IsViewerPage() && _currentPath == path &&
+                    _imageDocumentId == variant.Original.Id && ReferenceEquals(_translation.Variant, variant);
+                await saveMarkdown.RunAsync(Dispatcher, Current, () => ChooseMarkdownDestination(path, variant),
+                    destination => Translation.MarkdownSave.SaveAsync(path, destination, variant.Markdown,
+                        count => MessageBox.Show(this, $"Copy {count} referenced images into the destination folder?",
+                            "Save translated Markdown", MessageBoxButton.YesNo) == MessageBoxResult.Yes, Current),
+                    message => MessageBox.Show(this, message, "Save translated Markdown"));
                 return;
             }
 
@@ -398,7 +405,7 @@ namespace MarkdownReader
             }));
         }
 
-        private async Task SaveTranslationAsync(string path, Translation.DocumentVariant variant)
+        private string? ChooseMarkdownDestination(string path, Translation.DocumentVariant variant)
         {
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
@@ -406,17 +413,7 @@ namespace MarkdownReader
                 InitialDirectory = Path.GetDirectoryName(Path.GetFullPath(path)),
                 Filter = "Markdown (*.md)|*.md", DefaultExt = ".md", OverwritePrompt = true
             };
-            if (dialog.ShowDialog(this) != true) return;
-            try
-            {
-                await Translation.MarkdownSave.SaveAsync(path, dialog.FileName, variant.Markdown,
-                    count => MessageBox.Show(this, $"Copy {count} referenced images into the destination folder?",
-                        "Save translated Markdown", MessageBoxButton.YesNo) == MessageBoxResult.Yes,
-                    () => IsViewerPage() && ReferenceEquals(variant, _translation.Variant));
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-            { MessageBox.Show(this, ex.Message, "Save translated Markdown"); }
+            return dialog.ShowDialog(this) == true ? dialog.FileName : null;
         }
 
         public async void OpenFile(string path)

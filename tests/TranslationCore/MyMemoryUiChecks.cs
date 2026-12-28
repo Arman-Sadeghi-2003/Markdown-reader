@@ -62,6 +62,24 @@ internal static class MyMemoryUiChecks
         {
             try
             {
+                var saveCommand = new MarkdownSaveCommand();
+                int picks = 0, writes = 0;
+                bool active = true;
+                string? selection = null;
+                Task Save() => saveCommand.RunAsync(dialog.Dispatcher, () => active, () => { picks++; return selection; },
+                    _ => { writes++; return Task.CompletedTask; }, error => throw new Exception(error));
+                var cancelled = Save();
+                Check(picks == 0, "picker opened during message dispatch");
+                await Save(); // Duplicate request before the picker opens.
+                await cancelled;
+                Check(picks == 1 && writes == 0, "cancel or duplicate save");
+                selection = "translated.md";
+                await Save();
+                Check(picks == 2 && writes == 1, "confirmed save");
+                var stale = Save();
+                active = false;
+                await stale;
+                Check(picks == 2 && writes == 1, "stale picker");
                 dialog.Provider.SelectedItem = dialog.MyMemoryItem;
                 await Until(() => dialog.Translate.IsEnabled);
                 Check(dialog.Direction.Items.Count == 2 && !dialog.AzureOptions.IsVisible && !dialog.GoogleOptions.IsVisible &&

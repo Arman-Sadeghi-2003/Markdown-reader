@@ -90,3 +90,26 @@ internal static class MarkdownSave
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle file, out FileIdentity info);
 }
+
+internal sealed class MarkdownSaveCommand
+{
+    private bool pending;
+
+    internal async Task RunAsync(System.Windows.Threading.Dispatcher dispatcher, Func<bool> current,
+        Func<string?> choose, Func<string, Task> save, Action<string> report)
+    {
+        if (pending) return;
+        pending = true;
+        try
+        {
+            // Queue the modal picker so WebView2 can finish dispatching its message first.
+            var destination = await dispatcher.InvokeAsync(() => current() ? choose() : null);
+            if (destination != null && current()) await save(destination);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+            or InvalidOperationException or System.Runtime.InteropServices.ExternalException or NotSupportedException)
+        { report(ex.Message); }
+        finally { pending = false; }
+    }
+}

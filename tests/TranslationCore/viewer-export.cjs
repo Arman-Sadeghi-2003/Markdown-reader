@@ -55,6 +55,10 @@ async function main() {
       await evaluate(`window.__renderMarkdown(${JSON.stringify(result.original)},false,'test')`);
       await evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(result)}}))`);
       assert.match(await evaluate("document.querySelector('#variantStatus').textContent"), /^MyMemory .*2\/2/);
+      await evaluate("chrome.webview.postMessage = msg => window.lastSaveRequest = msg");
+      await evaluate("document.querySelector('#saveTranslation').click()");
+      assert.equal(await evaluate("lastSaveRequest.type"), 'save-translation');
+      assert.equal(await evaluate("lastSaveRequest.documentId"), result.documentId);
       for (const [view, expected] of [['original', result.original], ['translated', result.markdown]]) {
         await evaluate(`document.querySelector('#variant').value='${view}'; switchVariant()`);
         assert.equal(await evaluate("document.querySelector('#inputArea').value"), expected);

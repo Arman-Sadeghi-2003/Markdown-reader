@@ -82,6 +82,13 @@ The solution built with zero warnings and the isolated Windows registry regressi
 - Approval: The developer requested “fix this” after reviewing the proposed demo label and original-preview behavior.
 - Resolution and validation: Labeled the provider as a sample-phrase demo. Zero-change demo results keep the original preview and explain the mismatch. TranslationCore and the bundled viewer regression exercise the reported sentence and supported sample phrases.
 
+### IFR-006: Translated Markdown Save As could crash the application
+
+- Type and area: desktop export bug, addressed. The developer reported a crash after selecting Save Markdown as. Inspection confirmed the WebView2 message callback opened a modal picker before returning, outside the save error handler. The precise exception on the reporting machine is unverified.
+- Expected behavior: save a separate file or cancel and return to the current document. A picker or write failure should leave the viewer usable.
+- Approval: the developer requested “yes fix it” after review of the proposed Save As change.
+- Resolution: queue the picker on the WPF dispatcher, suppress duplicate requests, recheck the document and variant, and handle picker and file errors. Regression checks exercise deferred selection, save, cancel, and stale requests.
+
 ## Entry template
 
 Copy this template for each approved finding or feature. Use sequential IDs such

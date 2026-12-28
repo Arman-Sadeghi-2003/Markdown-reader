@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Fixed the translated Markdown Save As command opening a modal dialog inside a WebView2 callback. The command now rejects duplicate or stale requests and handles picker errors (IFR-006).
+
 - Added MyMemory export coverage disclosure and mocked checks for both PDF variants, separate Markdown, preserved links, relative images and diagrams.
 
 - Added MyMemory to translation settings with document-bound consent, local quota estimates, progress, cancellation and retry. The viewer identifies MyMemory results when switching previews.
