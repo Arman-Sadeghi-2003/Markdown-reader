@@ -29,7 +29,7 @@ internal static class MyMemoryUiChecks
 
     private static string Exercise(string directory)
     {
-        var doc = new DocumentSnapshot("test","# Guide\n\nHello");
+        var doc = new DocumentSnapshot("test","# Guide\n\n[Hello](#guide)\n\nWorld\n\n![](local.png)\n\n```mermaid\nflowchart LR\nA[Start] --> B[End]\n```");
         var session = new TranslationSession();
         session.SetDocument(doc);
         int requests = 0;
@@ -86,8 +86,21 @@ internal static class MyMemoryUiChecks
         };
         bool? accepted = dialog.ShowDialog();
         if (failure != null) throw failure;
-        var variant = session.Variant;
-        Check(accepted == true && variant?.ProviderId == "mymemory" && requests == 5,"UI result");
+        var variant = session.Variant ?? throw new InvalidOperationException();
+        Check(accepted == true && variant.ProviderId == "mymemory" && requests == 5,"UI result");
+        var original = Path.Combine(directory, "guide.md");
+        File.WriteAllText(original, doc.Source);
+        var originalBytes = File.ReadAllBytes(original);
+        var image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII=");
+        File.WriteAllBytes(Path.Combine(directory,"local.png"), image);
+        var target = Path.Combine(Directory.CreateDirectory(Path.Combine(directory,"export")).FullName,"guide.fa.md");
+        var budget = new MyMemoryBudget(directory,TimeProvider.System);
+        int used = budget.Used(default);
+        Task.Run(() => MarkdownSave.SaveAsync(original,target,variant!.Markdown,n => n == 1,() => session.Variant == variant))
+            .GetAwaiter().GetResult();
+        Check(File.ReadAllText(target) == variant.Markdown && File.ReadAllBytes(original).SequenceEqual(originalBytes)
+            && File.ReadAllBytes(Path.Combine(directory,"export","local.png")).SequenceEqual(image)
+            && requests == 5 && budget.Used(default) == used,"separate Save As, assets and quota");
         return JsonSerializer.Serialize(new { original = doc.Source, markdown = variant!.Markdown, provider = variant.ProviderId,
             documentId = doc.Id, type = "translation-preview", target = variant.Pair.Target, source = variant.Pair.Source,
             changed = variant.ChangedSegments, total = variant.Coverage.Edits.Count });

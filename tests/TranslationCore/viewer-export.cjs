@@ -57,6 +57,26 @@ async function main() {
       for (const [view, expected] of [['original', result.original], ['translated', result.markdown]]) {
         await evaluate(`document.querySelector('#variant').value='${view}'; switchVariant()`);
         assert.equal(await evaluate("document.querySelector('#inputArea').value"), expected);
+        if (process.argv.includes('--export')) {
+          await evaluate('previewDiagramsReady');
+          assert.equal(await evaluate("document.querySelector('#output').classList.contains(currentDirection) && currentDirection"),view === 'original' ? 'ltr' : 'rtl');
+          assert.equal(await evaluate("Boolean(document.querySelector('#output #guide') && document.querySelector('#output a[href=\"#guide\"]'))"),true);
+          assert.equal(await evaluate("document.querySelectorAll('#output .mermaid .node').length"),2);
+          await evaluate("zoomMermaid('mermaid-0','in')");
+          assert.equal(await evaluate("document.querySelector('.mermaid-content').style.getPropertyValue('--mermaid-zoom')"),'1.12');
+          await evaluate('downloadAsPDF()');
+        }
+      }
+      if (process.argv.includes('--export')) {
+        let pdfs = [];
+        for (let i=0;i<100 && pdfs.length!==2;i++) {
+          pdfs = (await fs.readdir(temp)).filter(name => name.endsWith('.pdf'));
+          if (pdfs.length!==2) await wait(100);
+        }
+        assert.equal(pdfs.length,2);
+        assert.equal(pdfs.filter(name=>name.includes('-fa-')).length,1);
+        for (const pdf of pdfs) assert.match((await fs.readFile(path.join(temp,pdf))).toString('latin1'), /^%PDF-/);
+        assert.match(await evaluate("document.querySelector('#variantStatus').textContent"),/Fenced content preserved/);
       }
       console.log('Mocked WPF translation, MyMemory label and both preview selections passed.');
       return;

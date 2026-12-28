@@ -15,6 +15,8 @@ This is a read-only viewer — there is no editing pane.
 
 ## Translation settings
 
+MyMemory preserves fenced diagrams, code and structured data in their original language. PDF uses the selected preview. Switch to Translated to save a separate Markdown copy. Exporting either format is local.
+
 For online translation, select **MyMemory (online API)** and choose English → Persian or Persian → English. Leave the optional email blank for anonymous use. **Translate** shows the document, destination, estimated uncached text, request count and any email to be sent. Declining sends no text. A full cache hit opens locally. MyMemory requires no cloud credentials.
 
 The local quota estimate counts UTF-16 units over a rolling 24-hour window. Each submitted attempt counts locally, and MyMemory can report exhaustion sooner. Use **Cancel translation** to stop or **Translate** to retry. The preview identifies the provider and changed segment count. Live qualification remains pending.

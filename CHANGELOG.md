@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Added MyMemory export coverage disclosure and mocked checks for both PDF variants, separate Markdown, preserved links, relative images and diagrams.
+
 - Added MyMemory to translation settings with document-bound consent, local quota estimates, progress, cancellation and retry. The viewer identifies MyMemory results when switching previews.
 
 - Enabled scoped MyMemory reuse in the session and opt-in encrypted SQLite caches. Full hits use no API quota, partial hits send only misses, and window entries now expire after 30 days. Added mocked request and allocation measurements.

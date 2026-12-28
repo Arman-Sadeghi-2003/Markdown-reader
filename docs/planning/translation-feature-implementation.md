@@ -10,7 +10,7 @@
 
 ## Milestones
 
-The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 is approved. AT3 is approved. AT4 is approved. AT5 is approved. AT6 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
+The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 is approved. AT3 is approved. AT4 is approved. AT5 is approved. AT6 is approved. AT7 is pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
 
 | ID | Deliverable | Exit evidence | Status |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ The owner approved AT0 discovery and the legacy reuse decisions. AT1 architectur
 | AT3 | Markdown pipeline | Validated span planning, reconstruction, preserved syntax/anchors/assets, cancellation and stale operation tests | Approved |
 | AT4 | Caching and performance | Cache isolation, reuse/invalidation/clear, quota/reservation concurrency, measured bounded performance | Approved |
 | AT5 | UI integration | Explicit real API provider and source/target; consent, progress/cancel/error and accessible variant switch | Approved |
-| AT6 | Export and structured content | Original/derived export, Markdown Save As, RTL/PDF visual review; structured subset only if qualified | Pending |
+| AT6 | Export and structured content | Original/derived export, Markdown Save As, RTL/PDF visual review; structured subset only if qualified | Approved; manual PDF typography review pending |
 | AT7 | Release and migration | Bilingual/live/no-VPN tests, terms/privacy, full applicable regressions, rollback and owner sign-off | Pending |
 
 ### AT0 — Discovery and legacy assessment
@@ -83,7 +83,9 @@ The WPF settings dialog offers MyMemory, explicit English/Persian directions, op
 
 ### AT6 — Export and structured content
 
-Design the real online translation controls around selected provider and explicit qualified languages, coverage/uncached estimate, consent, progress/error/cancel and original/translated switch. No mandatory credential or model setup. Preserve basic viewer usability offline. Wire existing exporter and safe separate Markdown Save As; inspect RTL mixed-script PDFs, image base/path conflicts, accessibility and navigation. Structured fields and Mermaid only after their own schema/topology/visual tests; keep the rest intact.
+The existing PDF exporter renders the selected preview. Markdown Save As writes the validated derived Markdown separately and copies approved relative assets. MyMemory preserves structured fences and the viewer discloses this coverage. Structured-label translation remains deferred.
+
+The mocked `--mymemory-ui --export` viewer check exercises original and Persian variants, direction, fragment targets, Mermaid nodes and zoom, two PDF downloads, separate Markdown and image copies, original bytes and Save As quota/request counts. These checks cover the fixture. Manual PDF typography review, broader renderer parity and live provider qualification remain pending.
 
 ### AT7 — Qualification and migration
 
