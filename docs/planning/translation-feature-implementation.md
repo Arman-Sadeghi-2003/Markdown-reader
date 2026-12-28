@@ -10,12 +10,12 @@
 
 ## Milestones
 
-The owner approved AT0 discovery and the legacy reuse decisions. All later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
+The owner approved AT0 discovery and the legacy reuse decisions. AT1 architecture is approved. AT2 and later milestones are pending, even when related v1 code exists. Work incrementally; record commit, fixture, expected/actual result and reviewer. Approval of this documentation does not authorize removal of legacy code or automatic progression past acceptance gates.
 
 | ID | Deliverable | Exit evidence | Status |
 | --- | --- | --- | --- |
 | AT0 | Discovery and legacy assessment | Exact source inventory, provider/network/terms/quota feasibility, explicit reuse decisions and owner approval | Assessment approved; feasibility gates open |
-| AT1 | System architecture | Approved provider-neutral contracts, lifecycle, threat model, design and test seams | Pending |
+| AT1 | System architecture | Approved provider-neutral contracts, lifecycle, threat model, design and test seams | Approved |
 | AT2 | API provider | MyMemory transport, UTF-8 segmentation policy, capability manifest, consent/usage policy and mocked HTTP suite | Pending |
 | AT3 | Markdown pipeline | Validated span planning, reconstruction, preserved syntax/anchors/assets, cancellation and stale operation tests | Pending |
 | AT4 | Caching and performance | Cache isolation, reuse/invalidation/clear, quota/reservation concurrency, measured bounded performance | Pending |
@@ -41,9 +41,13 @@ The owner approved AT0 discovery and the legacy reuse decisions. All later miles
 
 **Feasibility and next actions.** The recorded direct EN→FA smoke supports candidacy only. FA→EN, intended-network access without VPN, bilingual quality and representative document throughput remain unverified. Before accepting feasibility, agree on a representative document size and acceptable wait, estimate requests and daily budget for cache misses, and decide the warning/stop behavior and optional email policy. Review terms and retention, then obtain separate authorization for synthetic network checks in both directions. Record observed access and quota signals without exhausting the service.
 
-**Approval.** The owner approved the AT0 legacy assessment and authorized AT1 architecture only. MyMemory network access, quota behavior, workload, terms/retention and bilingual quality remain explicit qualification gates (V2-03, V2-08 and V2-09). V2-01 still requires architecture approval.
+**Approval.** The owner approved the AT0 legacy assessment and authorized AT1 architecture only. MyMemory network access, quota behavior, workload, terms/retention and bilingual quality remain explicit qualification gates (V2-03, V2-08 and V2-09). AT1 approval completes V2-01.
 
-### AT1–AT2 — Contract and transport
+### AT1 — System architecture
+
+The [integration decisions](../design/TRANSLATION_SYSTEM_DESIGN.md#at1-integration-decisions) assign ownership across the existing session, runner, catalog, planner, caches and host. Sections 3–5 specify dispatch, failure handling and acceptance scenarios. The owner approved AT1 and authorized AT2 only. AT0 feasibility gates remain open.
+
+### AT2 — Contract and transport
 
 Agree boundaries and error/consent model before coding. Use injected `HttpClient`/handler, explicit pair manifest and provider revision; fixed HTTPS GET, one piece ≤500 UTF-8 bytes, strict HTTP/envelope validation, no logged text/URI/email and no contribution calls. Unit-test Unicode boundaries (including ZWNJ and surrogate pairs), encoded query parameters, IDs/order, timeouts, Retry-After, malformed/quota replies and cancellation. Verify explicit consent, daily budget and optional email policy. A fake provider is a test seam, not a live translator.
 

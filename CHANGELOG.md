@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Recorded the approved AT1 translation architecture, including consent and quota boundaries, cancellation and acceptance scenarios.
+
 - Recorded the owner-approved AT0 source inventory and reuse decisions, retaining unresolved MyMemory feasibility checks as qualification gates. Reconciled local legacy translation notes with the v2 documentation reset.
 
 - Labeled the offline translation demo as sample phrases only. When no phrase matches, the viewer keeps the original text and reading direction, explains the result, and disables translated Markdown export (IFR-005).
