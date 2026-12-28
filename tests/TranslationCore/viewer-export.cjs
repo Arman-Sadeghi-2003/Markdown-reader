@@ -3,11 +3,12 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
-const {spawn} = require('node:child_process');
+const {spawn, execFileSync} = require('node:child_process');
 const {once} = require('node:events');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function main() {
+  const myMemoryOnly = process.argv.includes('--mymemory-ui');
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'reader-pdf-'));
   const edge = spawn(process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     ['--headless=new','--remote-debugging-port=0','--disable-extensions','--no-first-run',
@@ -48,6 +49,18 @@ async function main() {
     await call('Page.setDownloadBehavior',{behavior:'allow', downloadPath:temp});
     await call('Page.navigate',{url:pathToFileURL(path.resolve(__dirname,'../../MarkdownReader/Web/viewer.html')).href});
     for (let i=0; i<100 && !await evaluate("typeof window.__renderMarkdown === 'function' && document.readyState === 'complete'");i++) await wait(100);
+    if (myMemoryOnly) {
+      const result = JSON.parse(execFileSync('dotnet', ['run', '--no-build', '--project', __dirname, '--', '--mymemory-ui'], {encoding:'utf8'}));
+      await evaluate(`window.__renderMarkdown(${JSON.stringify(result.original)},false,'test')`);
+      await evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(result)}}))`);
+      assert.match(await evaluate("document.querySelector('#variantStatus').textContent"), /^MyMemory .*2\/2/);
+      for (const [view, expected] of [['original', result.original], ['translated', result.markdown]]) {
+        await evaluate(`document.querySelector('#variant').value='${view}'; switchVariant()`);
+        assert.equal(await evaluate("document.querySelector('#inputArea').value"), expected);
+      }
+      console.log('Mocked WPF translation, MyMemory label and both preview selections passed.');
+      return;
+    }
     await evaluate("window.__renderMarkdown('# Guide',false,'test')");
     await evaluate("chrome.webview.dispatchEvent(new MessageEvent('message',{data:{type:'translation-preview', documentId:'test',operationId:'op',markdown:'# راهنما',target:'fa',source:'en',changed:1,total:1}}))");
     assert.equal(await evaluate("document.querySelector('#output h1').textContent"),'راهنما');

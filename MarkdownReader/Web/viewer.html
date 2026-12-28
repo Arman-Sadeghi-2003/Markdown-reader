@@ -169,8 +169,8 @@
       <label for="variant">Document</label>
       <select id="variant" onchange="switchVariant()"><option value="original">Original</option><option value="translated">Translated</option></select>
       <button id="saveTranslation" onclick="saveTranslation()">Save Markdown as…</button>
-      <span id="variantStatus" role="status"></span>
     </span>
+    <span id="variantStatus" role="status" hidden></span>
     <div class="direction-controls">
       <button class="direction-toggle ltr-btn active" onclick="setDirection('ltr')">
         <i class="fas fa-arrow-right"></i> LTR
@@ -230,12 +230,27 @@
   let originalDirection = 'ltr', translatedDirection = 'ltr';
   window.chrome?.webview?.addEventListener('message', ({data}) => {
     if (data?.type !== 'translation-preview' || data.documentId !== imageDocumentId) return;
+    if (data.provider === 'offline-preview' && data.changed === 0) {
+      const variant = document.getElementById('variant');
+      const wasTranslated = translatedVariant && variant.value === 'translated';
+      variant.value = 'original';
+      if (wasTranslated) switchVariant(false);
+      translatedVariant = null;
+      document.getElementById('translationTools').hidden = true;
+      document.getElementById('saveTranslation').disabled = true;
+      const status = document.getElementById('variantStatus');
+      status.hidden = false;
+      const sample = data.source === 'fa' ? 'سلام جهان' : 'Hello world';
+      status.textContent = 'Showing original. No offline demo phrases matched. Try “' + sample + '” as a paragraph.';
+      return;
+    }
     if (!translatedVariant || document.getElementById('variant').value === 'original') originalDirection = currentDirection;
     translatedVariant = data;
     translatedDirection = data.target === 'fa' ? 'rtl' : 'ltr';
     document.getElementById('translationTools').hidden = false;
     document.getElementById('variant').value = 'translated';
-    document.getElementById('variantStatus').textContent = 'Offline mock · ' + data.target + ' · ' + data.changed + '/' + data.total + ' segments changed';
+    const provider = data.provider === 'mymemory' ? 'MyMemory (online API)' : data.provider === 'google-cloud-translation' ? 'Google Cloud Translation' : 'Offline demo';
+    document.getElementById('variantStatus').textContent = provider + ' · ' + data.target + ' · ' + data.changed + '/' + data.total + ' segments changed';
     switchVariant(false);
   });
   function switchVariant(remember = true) {
@@ -267,6 +282,9 @@
     if (translatedVariant && document.getElementById('variant').value === 'translated') setDirection(originalDirection);
     originalText = markdown;
     translatedVariant = null;
+    document.getElementById('variantStatus').hidden = true;
+    document.getElementById('variant').value = 'original';
+    document.getElementById('saveTranslation').disabled = true;
     document.getElementById('translationTools').hidden = true;
     document.getElementById('output').lang = '';
     imageDocumentId = documentId;

@@ -29,6 +29,8 @@ internal sealed class MyMemoryTranslator : ITranslationProvider, ISessionCachePr
     private static readonly ProviderCapabilities Manifest = new("mymemory", "get-v1",
         new LanguagePair[] { new("en", "fa"), new("fa", "en") }.ToFrozenSet(), false);
     private static readonly UTF8Encoding Utf8 = new(false, true);
+    internal static IReadOnlySet<LanguagePair> Directions => Manifest.Pairs;
+    internal Action<int, int>? Progress { get; set; }
     public CacheScope CacheScope { get; }
     private readonly MyMemoryBudget budget;
     private readonly Func<MyMemoryDisclosure, CancellationToken, Task<bool>> consent;
@@ -130,6 +132,7 @@ internal sealed class MyMemoryTranslator : ITranslationProvider, ISessionCachePr
             await dispatch.WaitAsync(token).ConfigureAwait(false);
             try
             {
+                int completed = 0;
                 foreach (var segment in plan)
                 {
                     var output = new StringBuilder();
@@ -137,6 +140,7 @@ internal sealed class MyMemoryTranslator : ITranslationProvider, ISessionCachePr
                     {
                         token.ThrowIfCancellationRequested();
                         output.Append(part.Send ? await Query(part.Text, disclosure, token).ConfigureAwait(false) : part.Text);
+                        if (part.Send) Progress?.Invoke(++completed, disclosure.Requests);
                     }
                     results.Add(new(segment.Id, output.ToString()));
                 }

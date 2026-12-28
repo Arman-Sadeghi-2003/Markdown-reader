@@ -2,11 +2,15 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+    <Page Include="../../MarkdownReader/TranslationSettings.xaml" Link="TranslationSettings.xaml" />
+    <Compile Include="../../MarkdownReader/TranslationSettings.xaml.cs" Link="TranslationSettings.xaml.cs" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="[10.0.12]" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="[3.0.3]" />
     <PackageReference Include="Markdig" Version="[0.36.2]" />

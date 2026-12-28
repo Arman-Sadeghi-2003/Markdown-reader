@@ -1,5 +1,10 @@
 ﻿using MarkdownReader.Translation;
 
+if (args.Contains("--mymemory-ui"))
+{
+    Console.WriteLine(await MyMemoryUiChecks.Run());
+    return;
+}
 if (args.Contains("--mymemory-cache"))
 {
     await MyMemoryChecks.Cache();

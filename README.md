@@ -11,7 +11,7 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 
 ## Features
 
-- **Experimental translation settings (Unreleased, legacy workflow)** — try a limited offline English/Persian sample mock, optionally reuse encrypted translations, switch previews, export PDF and save derived Markdown. Not a general online translator. API-first v2 is planned, not implemented. [User guide](docs/USER_GUIDE.md#translation-settings)
+- **Translation settings (Unreleased)** — choose the MyMemory online API for English ↔ Persian or try the offline sample demo. [User guide](docs/USER_GUIDE.md#translation-settings)
 
 - **Windows file associations** — choose Markdown Reader in Explorer for `.md`, `.markdown`, `.mdown`, and `.mkd`. See [Opening a file](docs/USER_GUIDE.md#opening-a-file).
 
@@ -48,7 +48,7 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 
 ## Proposed features
 
-API-based document translation v2 is a fresh proposal using MyMemory as the first online candidate, with English ↔ Persian qualification and later additional languages. Existing experimental translation components are reuse candidates, not v2 completion evidence. Ordinary viewing remains offline; no local AI model or mandatory key is planned. Briefing and text to speech remain proposals.
+MyMemory live provider and bilingual quality qualification remain pending. Ordinary viewing works offline. Briefing and text to speech remain proposals.
 
 ## License
 

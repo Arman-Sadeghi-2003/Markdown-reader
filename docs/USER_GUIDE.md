@@ -15,7 +15,9 @@ This is a read-only viewer — there is no editing pane.
 
 ## Translation settings
 
-**Experimental legacy workflow (Unreleased).** The offline demo translates only sample phrases, not arbitrary documents. The Azure key setting does not establish a qualified live translation service. The proposed MyMemory API-first v2 workflow is not available in the app yet; see the [roadmap](planning/translation-feature-implementation.md). No change to current controls or storage has been made by the documentation reset.
+For online translation, select **MyMemory (online API)** and choose English → Persian or Persian → English. Leave the optional email blank for anonymous use. **Translate** shows the document, destination, estimated uncached text, request count and any email to be sent. Declining sends no text. A full cache hit opens locally. MyMemory requires no cloud credentials.
+
+The local quota estimate counts UTF-16 units over a rolling 24-hour window. Each submitted attempt counts locally, and MyMemory can report exhaustion sooner. Use **Cancel translation** to stop or **Translate** to retry. The preview identifies the provider and changed segment count. Live qualification remains pending.
 
 The provider selector defaults to **Offline demo (sample phrases only)**. To use **Google Cloud Translation**, enable the Cloud Translation API in a billing-enabled project and sign in on Windows with `gcloud auth application-default login`. Your account needs translation and service usage access to the project. Enter its ID or number in Translation settings, choose English → Persian or Persian → English, then select **Translate**. The confirmation identifies the document, direction, estimated text volume and billing project. Choosing **No** cancels before authentication or upload. Google jobs bypass the translation caches and can incur charges on each run. [Google user credential setup](https://cloud.google.com/docs/authentication/application-default-credentials)
 

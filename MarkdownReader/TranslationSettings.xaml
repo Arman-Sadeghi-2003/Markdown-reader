@@ -6,8 +6,22 @@
     <StackPanel Margin="24">
         <TextBlock Text="Current document" FontWeight="SemiBold" />
         <TextBlock x:Name="Coverage" Margin="0,6,0,20" TextWrapping="Wrap" />
-        <TextBlock Text="Offline translation preview" FontWeight="SemiBold" />
-        <TextBlock Text="Mock requests translate sample phrases such as Hello world and Guide. Other text stays in the original language." TextWrapping="Wrap" />
+        <Label Target="{Binding ElementName=Provider}" Content="_Provider" />
+        <ComboBox x:Name="Provider" SelectedIndex="0">
+            <ComboBoxItem Content="Offline demo (sample phrases only)" />
+            <ComboBoxItem Content="Google Cloud Translation" />
+            <ComboBoxItem x:Name="MyMemoryItem" Content="MyMemory (online API)" />
+        </ComboBox>
+        <StackPanel x:Name="GoogleOptions" Visibility="Collapsed">
+            <Label Target="{Binding ElementName=GoogleProject}" Content="Google Cloud _project ID or number" />
+            <TextBox x:Name="GoogleProject" />
+            <TextBlock Text="Sign in once with gcloud auth application-default login. Google uses this project for translation and billing." TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel x:Name="MyMemoryOptions" Visibility="Collapsed">
+            <Label Target="{Binding ElementName=Email}" Content="Optional _email sent to MyMemory" />
+            <TextBox x:Name="Email" MaxLength="254" />
+            <TextBlock Text="Leave blank for anonymous requests. Local quota estimates use a rolling 24-hour window." TextWrapping="Wrap" />
+        </StackPanel>
         <Label Target="{Binding ElementName=Direction}" Content="Language _direction" />
         <ComboBox x:Name="Direction" IsEditable="True" IsReadOnly="True" IsTextSearchEnabled="True" />
         <CheckBox x:Name="UseCache" IsChecked="True" Margin="0,8" Content="_Reuse cached translations" />
@@ -18,6 +32,7 @@
             <Button x:Name="CancelJob" Content="Cancel _translation" Click="Cancel_Click" IsEnabled="False" Padding="10,4" Margin="8,0" />
         </WrapPanel>
         <TextBlock x:Name="JobStatus" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,0,0,12" />
+        <StackPanel x:Name="AzureOptions">
         <Label Target="{Binding ElementName=KeyInput}" Padding="0" Content="_Azure Translator key" />
         <PasswordBox x:Name="KeyInput" Margin="0,6" Padding="6" PasswordChanged="KeyChanged"
                      AutomationProperties.Name="Azure Translator key" />
@@ -25,6 +40,9 @@
         <WrapPanel Margin="0,14,0,0">
             <Button x:Name="SaveKey" Content="_Save key" IsEnabled="False" Click="Save_Click" Padding="10,4" />
             <Button x:Name="RemoveKey" Content="_Remove key" Click="Remove_Click" Margin="8,0" Padding="10,4" />
+        </WrapPanel>
+        </StackPanel>
+        <WrapPanel>
             <Button Content="_Close" IsCancel="True" Padding="10,4" />
         </WrapPanel>
     </StackPanel>

@@ -380,7 +380,8 @@ namespace MarkdownReader
                     _translation.SetDocument(document);
                 }
             }
-            new TranslationSettings(_translation, document) { Owner = this }.ShowDialog();
+            if (new TranslationSettings(_translation, document, Path.GetFileName(_currentPath)) { Owner = this }.ShowDialog() == true &&
+                _translation.Variant is { } variant) ShowTranslation(variant.ChangedSegments);
         }
 
         internal string? ActivePath => _currentPath;
@@ -393,7 +394,7 @@ namespace MarkdownReader
             {
                 type = "translation-preview", documentId = variant.Original.Id, operationId = variant.OperationId,
                 markdown = variant.Markdown, target = variant.Pair.Target, source = variant.Pair.Source,
-                changed, total = variant.Coverage.Edits.Count
+                provider = variant.ProviderId, changed, total = variant.Coverage.Edits.Count
             }));
         }
 
