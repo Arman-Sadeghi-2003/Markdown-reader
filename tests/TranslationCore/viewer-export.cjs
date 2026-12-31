@@ -8,8 +8,12 @@ const {once} = require('node:events');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function main() {
-  const ollama = process.argv.includes('--ollama-cloud');
-  const onlineOnly = ollama || process.argv.includes('--mymemory-ui');
+  const providerFixtures = {
+    '--ollama-local': 'Ollama Local',
+    '--ollama-cloud': 'Ollama Cloud',
+    '--mymemory-ui': 'MyMemory (online API)'
+  };
+  const providerFlag = Object.keys(providerFixtures).find(flag => process.argv.includes(flag));
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'reader-pdf-'));
   const edge = spawn(process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     ['--headless=new','--remote-debugging-port=0','--disable-extensions','--no-first-run',
@@ -51,12 +55,13 @@ async function main() {
     await call('Page.setDownloadBehavior',{behavior:'allow', downloadPath:temp});
     await call('Page.navigate',{url:pathToFileURL(path.resolve(__dirname,'../../MarkdownReader/Web/viewer.html')).href});
     for (let i=0; i<100 && !await evaluate("typeof window.__renderMarkdown === 'function' && document.readyState === 'complete'");i++) await wait(100);
-    if (onlineOnly) {
-      const providerFlag = ollama ? '--ollama-cloud' : '--mymemory-ui';
+    if (providerFlag) {
       const result = JSON.parse(execFileSync('dotnet', ['run', '--no-build', '--project', __dirname, '--', providerFlag], {encoding:'utf8'}));
       await evaluate(`window.__renderMarkdown(${JSON.stringify(result.original)},false,'test')`);
       await evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(result)}}))`);
-      assert.match(await evaluate("document.querySelector('#variantStatus').textContent"), ollama ? /^Ollama Cloud .*2\/2/ : /^MyMemory .*2\/2/);
+      const status = await evaluate("document.querySelector('#variantStatus').textContent");
+      assert.ok(status.startsWith(providerFixtures[providerFlag] + ' · '));
+      assert.match(status, /2\/2 segments changed/);
       await evaluate("chrome.webview.postMessage = msg => window.lastSaveRequest = msg");
       await evaluate("document.querySelector('#saveTranslation').click()");
       assert.equal(await evaluate("lastSaveRequest.type"), 'save-translation');
@@ -85,8 +90,7 @@ async function main() {
         for (const pdf of pdfs) assert.match((await fs.readFile(path.join(temp,pdf))).toString('latin1'), /^%PDF-/);
         assert.match(await evaluate("document.querySelector('#variantStatus').textContent"),/Fenced content preserved/);
       }
-      console.log(ollama ? 'Mocked Ollama Cloud translation, provider label and both previews passed.' :
-        'Mocked WPF translation, MyMemory label and both preview selections passed.');
+      console.log(`Mocked ${providerFixtures[providerFlag]} translation, provider label and both previews passed.`);
       return;
     }
     const fixture = JSON.parse(execFileSync('dotnet', ['run', '--no-build', '--project', __dirname, '--', '--viewer-fixture'], {encoding:'utf8'}));

@@ -250,8 +250,8 @@
     document.getElementById('translationTools').hidden = false;
     document.getElementById('variant').value = 'translated';
     const provider = data.provider === 'mymemory' ? 'MyMemory (online API)' : data.provider === 'ollama-cloud' ? 'Ollama Cloud' :
-      data.provider === 'google-cloud-translation' ? 'Google Cloud Translation' : 'Offline demo';
-    const preservesFences = data.provider === 'mymemory' || data.provider === 'ollama-cloud';
+      data.provider === 'ollama-local' ? 'Ollama Local' : data.provider === 'google-cloud-translation' ? 'Google Cloud Translation' : 'Offline demo';
+    const preservesFences = ['mymemory', 'ollama-cloud', 'ollama-local'].includes(data.provider);
     document.getElementById('variantStatus').textContent = provider + ' · ' + data.target + ' · ' + data.changed + '/' + data.total + ' segments changed' + (preservesFences ? ' · Fenced content preserved in the original language.' : '');
     switchVariant(false);
   });

@@ -80,6 +80,10 @@ internal static class MyMemoryUiChecks
                 active = false;
                 await stale;
                 Check(picks == 2 && writes == 1, "stale picker");
+                dialog.Provider.SelectedItem = dialog.OllamaLocalItem;
+                await Until(() => dialog.Translate.IsEnabled);
+                Check(dialog.Direction.Items.Count == 2 && dialog.OllamaLocalOptions.IsVisible && !dialog.CredentialOptions.IsVisible &&
+                    dialog.LocalModel.IsEditable && dialog.UseCache.IsEnabled && requests == 0, "Ollama Local settings and coverage");
                 dialog.Provider.SelectedItem = dialog.OllamaItem;
                 await Until(() => dialog.Translate.IsEnabled);
                 Check(dialog.Direction.Items.Count == 2 && dialog.CredentialOptions.IsVisible && dialog.OllamaOptions.IsVisible &&

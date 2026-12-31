@@ -11,7 +11,7 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 
 ## Features
 
-- **Translation settings (Unreleased)** — choose MyMemory or Ollama Cloud for English ↔ Persian, or try the offline sample demo. Ollama Cloud uses your API key, chosen model and per-translation token budget. [User guide](docs/USER_GUIDE.md#translation-settings)
+- **Translation settings (Unreleased)** — choose MyMemory, Ollama Cloud, or an installed Ollama Local model for English ↔ Persian. The offline sample demo is also available. [User guide](docs/USER_GUIDE.md#translation-settings)
 
 - **Windows file associations** — choose Markdown Reader in Explorer for `.md`, `.markdown`, `.mdown`, and `.mkd`. See [Opening a file](docs/USER_GUIDE.md#opening-a-file).
 
@@ -48,7 +48,7 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 
 ## Proposed features
 
-Live provider and bilingual quality qualification remain pending for MyMemory and Ollama Cloud. Ordinary viewing works offline. Briefing and text to speech remain proposals.
+Live provider and bilingual quality qualification remain pending for MyMemory, Ollama Cloud, and Ollama Local. Ordinary viewing works offline. Briefing and text to speech remain proposals.
 
 ## License
 

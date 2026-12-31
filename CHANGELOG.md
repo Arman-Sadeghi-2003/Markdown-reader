@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Added Ollama Local translation for English ↔ Persian with installed-model discovery, editable model selection, a configurable local API URL and request timeout. The provider uses separate cache entries and checks for local models before sending document text. Added mocked checks for endpoint validation, translation and export. Updated setup and architecture docs and recorded live verification requirements in the v2 plan.
+
 - Added optional Ollama Cloud translation for English ↔ Persian using a Windows-user-encrypted API key, a configurable hosted model and a per-translation token budget. The provider reuses document consent, protected Markdown spans, scoped caches, preview switching and export. Added mocked validation and setup documentation. Live cloud qualification is pending.
 
 - Fixed the translated Markdown Save As command opening a modal dialog inside a WebView2 callback. The command now rejects duplicate or stale requests and handles picker errors (IFR-006).

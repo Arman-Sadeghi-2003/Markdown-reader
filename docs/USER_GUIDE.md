@@ -15,7 +15,7 @@ This is a read-only viewer — there is no editing pane.
 
 ## Translation settings
 
-MyMemory and Ollama Cloud preserve fenced diagrams, code and structured data in their original language. PDF uses the selected preview. Switch to Translated to save a separate Markdown copy. Exporting either format is local.
+MyMemory, Ollama Cloud, and Ollama Local preserve fenced diagrams, code and structured data in their original language. PDF uses the selected preview. Switch to Translated to save a separate Markdown copy. Exporting either format is local.
 
 For online translation, select **MyMemory (online API)** and choose English → Persian or Persian → English. Leave the optional email blank for anonymous use. **Translate** shows the document, destination, estimated uncached text, request count and any email to be sent. Declining sends no text. A full cache hit opens locally. MyMemory requires no cloud credentials.
 
@@ -24,6 +24,10 @@ The local quota estimate counts UTF-16 units over a rolling 24-hour window. Each
 To use **Ollama Cloud (online API)**, create an Ollama API key, enter it in **Translation settings** and select **Save key**. Windows encrypts the key for your account. Use **Remove key** to delete it. Enter a hosted model ID and a **Token budget per translation**, then choose English → Persian or Persian → English. The model and budget are remembered when you select **Translate** with a saved key. [Ollama API keys](https://ollama.com/settings/keys) · [Cloud model library](https://ollama.com/search?c=cloud)
 
 Ollama Cloud consent lists the document, direction, model, request count and estimated tokens for uncached segments. Nearby eligible prose may be included for context. Declining sends no text. A full cache hit opens locally. The default budget is 100,000 estimated prompt and completion tokens per job. It is a local preflight allowance. Ollama applies its own account limits and charges. If a segment exceeds the prompt allowance, try a copy with shorter paragraphs. Live provider and bilingual quality qualification remain pending. [Ollama Cloud](https://docs.ollama.com/cloud)
+
+For **Ollama Local**, start Ollama and install a model on the server. Select **Find local models** or enter the installed model ID. The API base URL defaults to `http://localhost:11434/v1` and accepts HTTP or HTTPS on loopback or private IP addresses. A custom path must end in `/v1`. The request timeout defaults to 120 seconds and accepts 1–600 seconds. Translation settings remember the endpoint, model and timeout when you select **Translate**. Standard Ollama Local works without an API key or account quota. [Ollama local setup](https://docs.ollama.com/quickstart)
+
+Before sending document text, Markdown Reader shows the endpoint and model for consent and checks the installed model list. It rejects redirects and cloud models. A full cache hit opens without contacting the server. Use a server you control and set `OLLAMA_NO_CLOUD=1` on that server if you require server-wide local-only operation. [Ollama local-only settings](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
 
 The provider selector defaults to **Offline demo (sample phrases only)**. To use **Google Cloud Translation**, enable the Cloud Translation API in a billing-enabled project and sign in on Windows with `gcloud auth application-default login`. Your account needs translation and service usage access to the project. Enter its ID or number in Translation settings, choose English → Persian or Persian → English, then select **Translate**. The confirmation identifies the document, direction, estimated text volume and billing project. Choosing **No** cancels before authentication or upload. Google jobs bypass the translation caches and can incur charges on each run. [Google user credential setup](https://cloud.google.com/docs/authentication/application-default-credentials)
 

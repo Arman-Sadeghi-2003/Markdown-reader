@@ -13,6 +13,7 @@
             <ComboBoxItem Content="Google Cloud Translation" />
             <ComboBoxItem x:Name="MyMemoryItem" Content="MyMemory (online API)" />
             <ComboBoxItem x:Name="OllamaItem" Content="Ollama Cloud (online API)" />
+            <ComboBoxItem x:Name="OllamaLocalItem" Content="Ollama Local" />
         </ComboBox>
         <StackPanel x:Name="GoogleOptions" Visibility="Collapsed">
             <Label Target="{Binding ElementName=GoogleProject}" Content="Google Cloud _project ID or number" />
@@ -31,6 +32,15 @@
             <TextBox x:Name="OllamaBudget" MaxLength="8" />
             <TextBlock Text="Local estimate for uncached input and output. Ollama account usage limits and charges may apply."
                        TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel x:Name="OllamaLocalOptions" Visibility="Collapsed">
+            <Label Target="{Binding ElementName=LocalBaseUrl}" Content="Local API base _URL" />
+            <TextBox x:Name="LocalBaseUrl" MaxLength="2048" />
+            <Label Target="{Binding ElementName=LocalTimeout}" Content="Request _timeout (seconds)" />
+            <TextBox x:Name="LocalTimeout" MaxLength="3" />
+            <Label Target="{Binding ElementName=LocalModel}" Content="Installed _model ID" />
+            <ComboBox x:Name="LocalModel" IsEditable="True" />
+            <Button Content="_Find local models" HorizontalAlignment="Left" Click="DiscoverLocalModels_Click" Margin="0,6" Padding="8,3" />
         </StackPanel>
         <Label Target="{Binding ElementName=Direction}" Content="Language _direction" />
         <ComboBox x:Name="Direction" IsEditable="True" IsReadOnly="True" IsTextSearchEnabled="True" />

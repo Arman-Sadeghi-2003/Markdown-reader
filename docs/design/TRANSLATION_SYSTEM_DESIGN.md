@@ -13,7 +13,7 @@ This is the active design, not an implementation claim. The former [design](../a
 
 ## 1. Scope and priorities
 
-- Translate eligible readable Markdown and plain-text content via online REST APIs; MyMemory is the first prototype candidate because direct keyless EN→FA calls succeeded.
+- Translate eligible readable Markdown and plain-text content via REST APIs. MyMemory was the first online prototype candidate. The shared pipeline also supports locally served inference through Ollama Local.
 - Preserve the original file byte-for-byte, Markdown structure, local assets, code, identifiers, numeric values and links. Report exclusions and actual changed coverage.
 - Provide explicit source/target, consent, cancellable work, original/translated preview and safe PDF/Markdown export.
 - Qualify English ↔ Persian first, then additional languages and directions independently. No hardcoded two-language architectural limit or promise that every language is supported.
@@ -32,8 +32,10 @@ flowchart TD
   Consent --> Provider[API provider abstraction]
   Provider --> MM[MyMemory REST]
   Provider --> Ollama[Ollama Cloud]
+  Provider --> Local[Ollama Local]
   MM --> Validate[Correlate, validate and reconstruct]
   Ollama --> Validate
+  Local --> Validate
   Cache -->|Hits| Validate
   Validate --> Commit[Active revision and operation check]
   Commit --> UI
@@ -81,6 +83,10 @@ Provider documentation (reviewed 2026-12-28): [API specification](https://mymemo
 ### Ollama Cloud adapter
 
 Ollama Cloud is an optional provider with its own token policy under the common session, consent, cache and validation contracts. The implemented adapter uses the hosted Chat Completions endpoint and local reply validation. The MyMemory contract above applies only to MyMemory. Model compatibility, account limits, latency and technical translation quality still require live qualification. [Implemented architecture](../ARCHITECTURE.md#ollama-cloud-api-provider) · [Ollama Cloud](https://docs.ollama.com/cloud)
+
+### Ollama Local adapter
+
+Ollama Local uses the same Chat Completions request and validation flow. It sends eligible text to the approved local endpoint after verifying the selected model against the native catalog. Endpoint and model are part of the cache scope. The local adapter uses request timeouts and generation limits, and provider selection is explicit throughout the job. [Implemented architecture](../ARCHITECTURE.md#ollama-local-api-provider)
 
 ## 4. Document lifecycle, security and storage
 

@@ -89,7 +89,7 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
         try
         {
             var operationId = Guid.NewGuid();
-            bool ollama = provider is OllamaCloudTranslationProvider;
+            bool ollama = provider is OllamaCloudTranslationProvider or OllamaLocalTranslationProvider;
             bool apiPipeline = ollama || provider is MyMemoryTranslator;
             if (apiPipeline && original.Mode == SourceMode.Compatibility)
                 throw new NotSupportedException("API translation requires Markdown or plain text.");

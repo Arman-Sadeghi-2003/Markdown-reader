@@ -1,5 +1,10 @@
 ﻿using MarkdownReader.Translation;
 
+if (args.Contains("--ollama-local"))
+{
+    Console.WriteLine(await OllamaLocalChecks.RunAsync());
+    return;
+}
 if (args.Contains("--ollama-cloud"))
 {
     Console.WriteLine(await OllamaCloudChecks.RunAsync());
@@ -43,6 +48,7 @@ await MyMemoryChecks.Run();
 await MyMemoryChecks.Pipeline();
 await MyMemoryChecks.Cache();
 await OllamaCloudChecks.RunAsync();
+await OllamaLocalChecks.RunAsync();
 await PreviewChecks.RunAsync();
 await PersistentChecks.RunAsync();
 await AzureChecks.RunAsync();

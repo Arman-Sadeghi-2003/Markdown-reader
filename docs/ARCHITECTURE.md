@@ -62,6 +62,12 @@ The adapter allows an estimated 4,096 prompt tokens per request and caps generat
 
 The Windows user store keeps the DPAPI-encrypted API key separate from the model and budget preferences under `%LOCALAPPDATA%/MarkdownReader/OllamaCloud`. Ollama cache keys include provider revision, endpoint, chosen model, credential digest and the context sent with the segment. Each job starts a fresh budget estimate for its cache misses. Ollama tracks account usage and billing separately. Preview, PDF and Markdown Save As use the shared validated variant.
 
+### Ollama Local API provider
+
+`OllamaLocalTranslationProvider` shares the Ollama chat prompt, bounded requests, reply validation and contextual document pipeline. Its configured base URL must use HTTP(S) on loopback or a private IP address and end in `/v1`. Both catalog and chat requests bypass proxies and reject redirects. Model discovery uses the sibling native `/api/tags` route. Uncached jobs require consent and verify the selected model against that catalog, excluding cloud tags and entries with remote metadata. The app sends chat requests without credentials to the configured `/v1/chat/completions` route. [Ollama model catalog](https://docs.ollama.com/api/tags)
+
+The local adapter uses per-request timeouts within the existing job deadline and the shared per-request prompt and generation limits. Each local request runs independently of cloud account accounting. Its cache scope includes the local provider ID, normalized chat endpoint, model and revision. Model discovery and settings remain in the desktop host. Preview and export consume the same validated session variant.
+
 ### API-first qualification
 
 The [design](design/TRANSLATION_SYSTEM_DESIGN.md) and [roadmap](planning/translation-feature-implementation.md) track planned qualification and migration. Historical Azure and offline inference evidence remains available. [Historical implementation evidence](archive/translation-feature-implementation-v1.md)

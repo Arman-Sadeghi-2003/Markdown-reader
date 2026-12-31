@@ -91,6 +91,8 @@ The mocked `--mymemory-ui --export` viewer check exercises original and Persian 
 
 The optional Ollama Cloud adapter has its own mocked checks and usage policy. Live model access, usage reporting, account limits and bilingual technical quality remain open for Ollama Cloud. [Implemented provider](../ARCHITECTURE.md#ollama-cloud-api-provider) · [Targeted checks](../DEVELOPMENT.md#translation-core-checks)
 
+The Ollama Local adapter passed the Windows desktop build, mocked TranslationCore regressions and the headless Edge fixture for original and translated PDF exports. Qualification still requires a running local server and an installed model to verify catalog compatibility, offline inference, cold-start timing and bilingual technical quality. [Implemented provider](../ARCHITECTURE.md#ollama-local-api-provider) · [Targeted checks](../DEVELOPMENT.md#translation-core-checks)
+
 Apply V2-01–V2-10 in the design. Run targeted Windows .NET and Edge checks listed in [development](../DEVELOPMENT.md); rerun full relevant regressions for the migration. Retain historical results separately. Run authorized synthetic live cases in both directions and intended network, human bilingual review, quota and privacy/terms review, then owner acceptance. Only then propose removal of superseded production paths and an explicit rollback plan; do not erase old evidence. Update UI/user and architecture documentation with actual shipped behavior.
 
 ## Development workflow

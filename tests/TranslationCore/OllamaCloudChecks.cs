@@ -115,12 +115,12 @@ internal static class OllamaCloudChecks
     private static async Task CheckFailures(TranslationSession session)
     {
         var previous = session.Variant;
-        async Task Reject(OllamaCloudFailure expected, OllamaCloudTranslationProvider provider)
+        async Task Reject(OllamaFailure expected, OllamaCloudTranslationProvider provider)
         {
             using (provider)
             {
                 try { await Translate(session, provider, reuse: false); }
-                catch (OllamaCloudException ex) when (ex.Reason == expected)
+                catch (OllamaTranslationException ex) when (ex.Reason == expected)
                 {
                     Check(session.Variant == previous, "failure published an unvalidated preview");
                     return;
@@ -130,33 +130,33 @@ internal static class OllamaCloudChecks
         }
         foreach (var (status, body, reason) in new[]
         {
-            (401, "unauthorized", OllamaCloudFailure.Authentication),
-            (403, "", OllamaCloudFailure.Access),
-            (402, "", OllamaCloudFailure.Quota),
-            (429, """{"error":{"code":"insufficient_quota"}}""", OllamaCloudFailure.Quota),
-            (429, """{"error":"usage limit exceeded"}""", OllamaCloudFailure.Quota),
-            (429, """{"error":{"type":"rate_limit_error"}}""", OllamaCloudFailure.RateLimited),
-            (410, "", OllamaCloudFailure.Model),
-            (302, "", OllamaCloudFailure.Transport),
-            (200, "{broken", OllamaCloudFailure.InvalidReply),
-            (200, """{"choices":[]}""", OllamaCloudFailure.InvalidReply),
+            (401, "unauthorized", OllamaFailure.Authentication),
+            (403, "", OllamaFailure.Access),
+            (402, "", OllamaFailure.Quota),
+            (429, """{"error":{"code":"insufficient_quota"}}""", OllamaFailure.Quota),
+            (429, """{"error":"usage limit exceeded"}""", OllamaFailure.Quota),
+            (429, """{"error":{"type":"rate_limit_error"}}""", OllamaFailure.RateLimited),
+            (410, "", OllamaFailure.Model),
+            (302, "", OllamaFailure.Transport),
+            (200, "{broken", OllamaFailure.InvalidReply),
+            (200, """{"choices":[]}""", OllamaFailure.InvalidReply),
             (200, """{"choices":[{"finish_reason":"length","message":{"role":"assistant","content":"ترجمه"}}]}""",
-                OllamaCloudFailure.InvalidReply),
+                OllamaFailure.InvalidReply),
             (200, """{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"123"}}]}""",
-                OllamaCloudFailure.InvalidReply)
+                OllamaFailure.InvalidReply)
         })
         {
             int attempts = 0;
             await Reject(reason, Create((_, _) => { attempts++; return Task.FromResult(Response(status, body)); }));
             Check(attempts == 1, "failure retried or dispatched later segments");
         }
-        await Reject(OllamaCloudFailure.InvalidReply, Create((_, _) => Task.FromResult(Success("نمونه", 100, 4096))));
-        await Reject(OllamaCloudFailure.Budget, Create((_, _) => throw new Exception("over budget sent HTTP"), budget: 1,
+        await Reject(OllamaFailure.InvalidReply, Create((_, _) => Task.FromResult(Success("نمونه", 100, 4096))));
+        await Reject(OllamaFailure.Budget, Create((_, _) => throw new Exception("over budget sent HTTP"), budget: 1,
             ask: (_, _) => throw new Exception("over budget asked for consent")));
-        await Reject(OllamaCloudFailure.Budget, Create((_, _) => Task.FromResult(Success("نمونه", 9999, 1)), budget: 3000));
-        await Reject(OllamaCloudFailure.Declined, Create((_, _) => throw new Exception("declined job sent HTTP"),
+        await Reject(OllamaFailure.Budget, Create((_, _) => Task.FromResult(Success("نمونه", 9999, 1)), budget: 3000));
+        await Reject(OllamaFailure.Declined, Create((_, _) => throw new Exception("declined job sent HTTP"),
             ask: (_, _) => Task.FromResult(false)));
-        await Reject(OllamaCloudFailure.Timeout, Create(async (_, token) =>
+        await Reject(OllamaFailure.Timeout, Create(async (_, token) =>
         {
             await Task.Delay(Timeout.Infinite, token);
             throw new Exception("timeout did not reach HTTP");
@@ -196,11 +196,11 @@ internal static class OllamaCloudChecks
         });
         await Translate(session, provider);
         Check(calls == 1, "Ollama Cloud inherited a MyMemory byte limit");
-        session.SetDocument(new("over", new string('a', OllamaCloudTranslationProvider.MaxPromptEstimate)));
+        session.SetDocument(new("over", new string('a', OllamaChatClient.MaxPromptEstimate)));
         using var over = Create((_, _) => throw new Exception("oversize input sent HTTP"),
             ask: (_, _) => throw new Exception("oversize input requested consent"));
         try { await Translate(session, over); throw new Exception("oversize input succeeded"); }
-        catch (OllamaCloudException ex) when (ex.Reason == OllamaCloudFailure.Input) { }
+        catch (OllamaTranslationException ex) when (ex.Reason == OllamaFailure.Input) { }
     }
 
     private static async Task<(string Rules, string Text, string? Before, string? After)> ReadRequest(
@@ -211,7 +211,7 @@ internal static class OllamaCloudChecks
         using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
         var root = body.RootElement;
         Check(root.GetProperty("model").GetString() == Model && !root.GetProperty("stream").GetBoolean() &&
-            root.GetProperty("max_completion_tokens").GetInt32() is > 0 and <= OllamaCloudTranslationProvider.MaxCompletionTokens &&
+            root.GetProperty("max_completion_tokens").GetInt32() is > 0 and <= OllamaChatClient.MaxCompletionTokens &&
             !root.TryGetProperty("response_format", out _) && !root.TryGetProperty("tools", out _), "bounded plain-text chat request");
         var messages = root.GetProperty("messages");
         Check(messages[0].GetProperty("role").GetString() == "system" && messages[1].GetProperty("role").GetString() == "user",

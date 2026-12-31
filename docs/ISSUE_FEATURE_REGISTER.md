@@ -76,6 +76,8 @@ The solution built with zero warnings and the isolated Windows registry regressi
 
 - API v2 follow-up: MyMemory and optionally Ollama Cloud now run through the provider-neutral document session. The owner requested Ollama Cloud on `develop`, with mocked validation before any live qualification. [Implemented architecture](ARCHITECTURE.md#ollama-cloud-api-provider) · [Validation commands](DEVELOPMENT.md#translation-core-checks)
 
+- Ollama Local follow-up. The owner requested a separate provider on `feature/ollama-local-translation` for English ↔ Persian using an installed model. The desktop build, mocked endpoint, model discovery, cancellation and cache-isolation checks, and the headless Edge preview and PDF fixture passed. Live Ollama verification remains pending. [Implemented architecture](ARCHITECTURE.md#ollama-local-api-provider) · [Validation commands](DEVELOPMENT.md#translation-core-checks)
+
 ### IFR-005: Unmatched offline demo text appeared translated
 
 - Type and status: UI bug, resolved. Affected the desktop translation selector and document preview.
