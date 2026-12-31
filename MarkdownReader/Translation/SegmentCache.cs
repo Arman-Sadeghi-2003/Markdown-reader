@@ -12,13 +12,21 @@ internal interface ISessionCacheProvider
 internal sealed record SegmentKey(CacheScope Scope, LanguagePair Pair, SourceMode Mode, string TextHash,
     string BeforeHash, string AfterHash, string Pipeline)
 {
-    internal static SegmentKey Create(CacheScope scope, LanguagePair pair, DocumentSnapshot doc, SourceEdit edit)
+    internal static SegmentKey Create(CacheScope scope, LanguagePair pair, DocumentSnapshot doc, SourceEdit edit,
+        SegmentContext? context = null)
     {
         const int radius = 128;
         var start = Math.Max(0, edit.Start - radius);
         var end = edit.Start + edit.Text.Length;
-        return new(scope, pair, doc.Mode, Digest(edit.Text), Digest(doc.Source[start..edit.Start]),
-            Digest(doc.Source.Substring(end, Math.Min(radius, doc.Source.Length - end))), "markdig-0.36.2/plan-2");
+        var before = Digest(doc.Source[start..edit.Start]);
+        var after = Digest(doc.Source.Substring(end, Math.Min(radius, doc.Source.Length - end)));
+        // Eligibility can depend on Markdown outside the immediate context radius.
+        if (context != null)
+        {
+            before = Digest(before + context.Before);
+            after = Digest(after + context.After);
+        }
+        return new(scope, pair, doc.Mode, Digest(edit.Text), before, after, "markdig-0.36.2/plan-2");
     }
 
     private static string Digest(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));

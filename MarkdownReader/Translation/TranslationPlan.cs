@@ -19,6 +19,9 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
     private static bool Safe(string value) => Prose.IsMatch(value) && !value.Contains("..") &&
         !Regex.IsMatch(value, @"\p{L}\.\p{L}");
 
+    internal static bool IsSafeReplacement(string source, string replacement) =>
+        replacement.Length <= source.Length * 8 + 64 && Safe(replacement) && replacement == replacement.Trim();
+
     // Keep an ambiguous literal intact when its casing suggests a programming identifier.
     private static readonly Regex Identifier = new(@"[a-z][A-Z]|[A-Z]{2}", RegexOptions.NonBacktracking);
 
@@ -106,7 +109,7 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
             var edit = Edits[i];
             if (results[i].Id != i) throw new InvalidDataException("Segment does not match the source span.");
             var text = results[i].Text;
-            if (text.Length > edit.Text.Length * 8 + 64 || !Safe(text) || text != text.Trim())
+            if (!IsSafeReplacement(edit.Text, text))
                 throw new InvalidDataException("Unsupported replacement syntax or expansion.");
             output.Append(doc.Source, end, edit.Start - end).Append(text);
             end = edit.Start + edit.Text.Length;

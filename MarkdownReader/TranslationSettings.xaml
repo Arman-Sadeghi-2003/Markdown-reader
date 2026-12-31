@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Translation settings" Width="450" SizeToContent="Height"
     ResizeMode="NoResize" WindowStartupLocation="CenterOwner" Background="#FFFAF5">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="650">
     <StackPanel Margin="24">
         <TextBlock Text="Current document" FontWeight="SemiBold" />
         <TextBlock x:Name="Coverage" Margin="0,6,0,20" TextWrapping="Wrap" />
@@ -11,6 +12,7 @@
             <ComboBoxItem Content="Offline demo (sample phrases only)" />
             <ComboBoxItem Content="Google Cloud Translation" />
             <ComboBoxItem x:Name="MyMemoryItem" Content="MyMemory (online API)" />
+            <ComboBoxItem x:Name="OllamaItem" Content="Ollama Cloud (online API)" />
         </ComboBox>
         <StackPanel x:Name="GoogleOptions" Visibility="Collapsed">
             <Label Target="{Binding ElementName=GoogleProject}" Content="Google Cloud _project ID or number" />
@@ -22,6 +24,14 @@
             <TextBox x:Name="Email" MaxLength="254" />
             <TextBlock Text="Leave blank for anonymous requests. Local quota estimates use a rolling 24-hour window." TextWrapping="Wrap" />
         </StackPanel>
+        <StackPanel x:Name="OllamaOptions" Visibility="Collapsed">
+            <Label Target="{Binding ElementName=OllamaModel}" Content="Ollama Cloud _model ID" />
+            <TextBox x:Name="OllamaModel" MaxLength="128" />
+            <Label Target="{Binding ElementName=OllamaBudget}" Content="_Token budget per translation" />
+            <TextBox x:Name="OllamaBudget" MaxLength="8" />
+            <TextBlock Text="Local estimate for uncached input and output. Ollama account usage limits and charges may apply."
+                       TextWrapping="Wrap" />
+        </StackPanel>
         <Label Target="{Binding ElementName=Direction}" Content="Language _direction" />
         <ComboBox x:Name="Direction" IsEditable="True" IsReadOnly="True" IsTextSearchEnabled="True" />
         <CheckBox x:Name="UseCache" IsChecked="True" Margin="0,8" Content="_Reuse cached translations" />
@@ -32,8 +42,8 @@
             <Button x:Name="CancelJob" Content="Cancel _translation" Click="Cancel_Click" IsEnabled="False" Padding="10,4" Margin="8,0" />
         </WrapPanel>
         <TextBlock x:Name="JobStatus" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,0,0,12" />
-        <StackPanel x:Name="AzureOptions">
-        <Label Target="{Binding ElementName=KeyInput}" Padding="0" Content="_Azure Translator key" />
+        <StackPanel x:Name="CredentialOptions">
+        <Label x:Name="KeyLabel" Target="{Binding ElementName=KeyInput}" Padding="0" Content="_Azure Translator key" />
         <PasswordBox x:Name="KeyInput" Margin="0,6" Padding="6" PasswordChanged="KeyChanged"
                      AutomationProperties.Name="Azure Translator key" />
         <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
@@ -46,4 +56,5 @@
             <Button Content="_Close" IsCancel="True" Padding="10,4" />
         </WrapPanel>
     </StackPanel>
+    </ScrollViewer>
 </Window>

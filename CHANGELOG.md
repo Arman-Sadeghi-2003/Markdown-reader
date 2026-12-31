@@ -4,6 +4,8 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+- Added optional Ollama Cloud translation for English ↔ Persian using a Windows-user-encrypted API key, a configurable hosted model and a per-translation token budget. The provider reuses document consent, protected Markdown spans, scoped caches, preview switching and export. Added mocked validation and setup documentation. Live cloud qualification is pending.
+
 - Fixed the translated Markdown Save As command opening a modal dialog inside a WebView2 callback. The command now rejects duplicate or stale requests and handles picker errors (IFR-006).
 
 - Added MyMemory export coverage disclosure and mocked checks for both PDF variants, separate Markdown, preserved links, relative images and diagrams.

@@ -1,7 +1,9 @@
 ﻿using System.IO;
+using System.Globalization;
 using System.Security.Cryptography;
-using System.Text;
+using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using MarkdownReader.Translation;
 
 namespace MarkdownReader;
@@ -9,6 +11,11 @@ namespace MarkdownReader;
 public partial class TranslationSettings : Window
 {
     private readonly AzureCredentialStore credentials = new(AzureFiles.DefaultDirectory);
+    private static readonly string OllamaDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MarkdownReader", "OllamaCloud");
+    private static readonly string OllamaSettingsPath = Path.Combine(OllamaDirectory, "settings.json");
+    private readonly AzureCredentialStore ollamaCredentials = new(OllamaDirectory);
+    private sealed record OllamaPreferences(string Model, int TokenBudget);
     private readonly CancellationTokenSource lifetime = new();
 
     private readonly TranslationSession session;
@@ -34,6 +41,7 @@ public partial class TranslationSettings : Window
         this.confirm = confirm ?? (message => MessageBox.Show(this, message, "Translation consent",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
         InitializeComponent();
+        LoadOllamaPreferences();
         UseCache.IsChecked = session.ReuseEnabled;
         PersistCache.IsChecked = session.PersistentEnabled;
         PersistCache.Click += (_, _) => CacheAction(() => session.SetPersistence(PersistCache.IsChecked == true));
@@ -42,7 +50,6 @@ public partial class TranslationSettings : Window
         Provider.SelectionChanged += (_, _) => SelectProvider();
         SelectProvider();
         Translate.IsEnabled = false;
-        RefreshStatus();
         Coverage.Text = document is null ? "Open a document to estimate translation coverage." : "Estimating coverage…";
         Loaded += (_, _) => EstimateCoverage();
         Closed += (_, _) => { lifetime.Cancel(); lifetime.Dispose(); };
@@ -53,7 +60,7 @@ public partial class TranslationSettings : Window
         int version = ++coverageVersion;
         Translate.IsEnabled = false;
         if (snapshot == null) return;
-        bool api = MyMemorySelected;
+        bool api = MyMemorySelected || OllamaSelected;
         Coverage.Text = "Estimating coverage…";
         var token = lifetime.Token;
         try
@@ -61,7 +68,8 @@ public partial class TranslationSettings : Window
             var plan = await Task.Run(() => TranslationPlan.Create(snapshot, token, api), token);
             if (version != coverageVersion || token.IsCancellationRequested) return;
             int units = plan.Edits.Sum(edit => edit.Text.Length);
-            Coverage.Text = $"{plan.Edits.Count:N0} eligible segments · {units:N0} UTF-16 units before cache lookup\n" +
+            Coverage.Text = $"{plan.Edits.Count:N0} eligible segments" +
+                (OllamaSelected ? "" : $" · {units:N0} UTF-16 units before cache lookup") + "\n" +
                 $"{plan.Preserved.Count:N0} source ranges preserved";
             Translate.IsEnabled = job == null && plan.Edits.Count > 0;
         }
@@ -71,15 +79,24 @@ public partial class TranslationSettings : Window
 
     private bool MyMemorySelected => Provider.SelectedItem == MyMemoryItem;
     private bool GoogleSelected => Provider.SelectedIndex == 1;
+    private bool OllamaSelected => Provider.SelectedItem == OllamaItem;
+    private AzureCredentialStore SelectedCredentials => OllamaSelected ? ollamaCredentials : credentials;
 
     private void SelectProvider()
     {
         MyMemoryOptions.Visibility = MyMemorySelected ? Visibility.Visible : Visibility.Collapsed;
-        AzureOptions.Visibility = MyMemorySelected ? Visibility.Collapsed : Visibility.Visible;
+        OllamaOptions.Visibility = OllamaSelected ? Visibility.Visible : Visibility.Collapsed;
+        CredentialOptions.Visibility = MyMemorySelected ? Visibility.Collapsed : Visibility.Visible;
+        KeyInput.Clear();
+        var keyName = OllamaSelected ? "Ollama Cloud API key" : "Azure Translator key";
+        KeyLabel.Content = "_" + keyName;
+        AutomationProperties.SetName(KeyInput, keyName);
+        RefreshStatus();
         if (IsLoaded) EstimateCoverage();
         GoogleOptions.Visibility = GoogleSelected ? Visibility.Visible : Visibility.Collapsed;
         UseCache.IsEnabled = PersistCache.IsEnabled = !GoogleSelected;
-        var directions = MyMemorySelected ? MyMemoryTranslator.Directions : GoogleSelected ? GoogleDesktopWorkflow.Directions : PreviewProvider.Directions;
+        var directions = MyMemorySelected ? MyMemoryTranslator.Directions : OllamaSelected ? OllamaCloudTranslationProvider.Directions :
+            GoogleSelected ? GoogleDesktopWorkflow.Directions : PreviewProvider.Directions;
         Direction.ItemsSource = directions.OrderBy(pair => pair.Source).Select(pair => new Choice(pair)).ToArray();
         Direction.SelectedIndex = 0;
     }
@@ -89,6 +106,21 @@ public partial class TranslationSettings : Window
         if (job != null || snapshot == null || !ReferenceEquals(session.CurrentDocument, snapshot) || Direction.SelectedItem is not Choice choice) return;
         bool google = GoogleSelected;
         bool api = MyMemorySelected;
+        bool ollama = OllamaSelected;
+        var model = OllamaModel.Text.Trim();
+        int tokenBudget = 0;
+        if (ollama && (!OllamaCloudTranslationProvider.ValidModel(model) ||
+            !int.TryParse(OllamaBudget.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out tokenBudget) ||
+            tokenBudget is < 1 or > OllamaCloudTranslationProvider.MaxJobBudget))
+        {
+            JobStatus.Text = $"Enter a cloud model ID and a token budget from 1 to {OllamaCloudTranslationProvider.MaxJobBudget:N0}.";
+            return;
+        }
+        if (ollama && !ollamaCredentials.Exists)
+        {
+            JobStatus.Text = "Save your Ollama Cloud API key before translating.";
+            return;
+        }
         string? email = string.IsNullOrWhiteSpace(Email.Text) ? null : Email.Text.Trim();
         var project = GoogleProject.Text.Trim();
         if (google && !System.Text.RegularExpressions.Regex.IsMatch(project, @"\A[a-zA-Z0-9-]+\z"))
@@ -102,6 +134,7 @@ public partial class TranslationSettings : Window
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         job = operation;
         Email.IsEnabled = Provider.IsEnabled = GoogleProject.IsEnabled = Direction.IsEnabled = Translate.IsEnabled = false;
+        OllamaOptions.IsEnabled = CredentialOptions.IsEnabled = false;
         CancelJob.IsEnabled = true;
         JobStatus.Text = "Planning translation…";
         using var mock = new PreviewProvider { Progress = (done, total) => Dispatcher.BeginInvoke(new Action(() =>
@@ -122,9 +155,23 @@ public partial class TranslationSettings : Window
             {
                 if (job == operation) JobStatus.Text = $"MyMemory: {done:N0} of {total:N0} text pieces received…";
             }));
-            if (!api && !google && !Consent()) throw new OperationCanceledException();
+            async Task<bool> ConfirmOllama(OllamaCloudDisclosure disclosure, CancellationToken token) =>
+                await Dispatcher.InvokeAsync(() => !token.IsCancellationRequested && ReferenceEquals(session.CurrentDocument, snapshot) &&
+                    confirm($"Send uncached text and nearby eligible prose from {file} to ollama.com?\n{choice}\n{Coverage.Text}\n" +
+                        $"Model: {disclosure.Model}. {disclosure.Requests:N0} requests, estimated allowance " +
+                        $"{disclosure.EstimatedTokens:N0} of {disclosure.TokenBudget:N0} tokens for this translation.\n" +
+                        "Your saved Ollama API key authenticates these requests. Account limits and charges may apply."));
+            using var cloudModel = ollama ? CreateOllama(model, tokenBudget, ConfirmOllama) : null;
+            if (cloudModel != null) cloudModel.Progress = (done, total) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (job == operation) JobStatus.Text = $"Ollama Cloud: {done:N0} of {total:N0} segments received…";
+            }));
+            if (!api && !google && !ollama && !Consent()) throw new OperationCanceledException();
             var result = online != null
                 ? await session.TranslateAsync(online, choice.Pair, MyMemoryTranslator.Directions, operation.Token,
+                    UseCache.IsChecked == true, snapshot)
+                : cloudModel != null
+                ? await session.TranslateAsync(cloudModel, choice.Pair, OllamaCloudTranslationProvider.Directions, operation.Token,
                     UseCache.IsChecked == true, snapshot)
                 : google
                 ? await new GoogleDesktopWorkflow().RunAsync(session, snapshot, project, choice.Pair, Consent, operation.Token)
@@ -150,7 +197,26 @@ public partial class TranslationSettings : Window
                 _ => "MyMemory returned an unusable response. Retry later."
             };
         }
-        catch (InvalidDataException) when (api) { JobStatus.Text = "Translation failed document validation. Keep the original or retry."; }
+        catch (OllamaCloudException ex)
+        {
+            JobStatus.Text = ex.Reason switch
+            {
+                OllamaCloudFailure.Declined => "Request declined. Select Translate to review consent again.",
+                OllamaCloudFailure.Input => "Ollama Cloud could not use this input. Check the model ID or try shorter paragraphs.",
+                OllamaCloudFailure.Budget => "This translation exceeds the local token budget. Increase the budget or use a smaller document.",
+                OllamaCloudFailure.Authentication => "Ollama Cloud rejected the API key. Save a valid key and retry.",
+                OllamaCloudFailure.Access => "Ollama Cloud denied access. Check your account and model permissions.",
+                OllamaCloudFailure.Quota => "Ollama Cloud reported an account usage or payment limit. Check your Ollama account.",
+                OllamaCloudFailure.RateLimited => "Ollama Cloud is limiting requests or usage. Check your account limits before retrying.",
+                OllamaCloudFailure.Model => "The Ollama Cloud model is unavailable. Check the hosted model ID.",
+                OllamaCloudFailure.Timeout => "The Ollama Cloud request timed out. You can retry.",
+                OllamaCloudFailure.Transport => "Ollama Cloud could not finish the request. Check your connection and retry.",
+                _ => "Ollama Cloud returned an unusable translation. Try again or choose another cloud model."
+            };
+        }
+        catch (InvalidDataException) when (api || ollama) { JobStatus.Text = "Translation failed document validation. Keep the original or retry."; }
+        catch (Exception ex) when (ollama && ex is IOException or UnauthorizedAccessException or CryptographicException)
+        { JobStatus.Text = "Could not read the saved Ollama Cloud key or write settings. Check Windows folder access and save your key."; }
         catch (OperationCanceledException) { JobStatus.Text = "Translation cancelled."; }
         catch (Exception ex) when (google && ex is FileNotFoundException or DirectoryNotFoundException)
         { JobStatus.Text = "Google user credentials were unavailable. Run gcloud auth application-default login and retry."; }
@@ -161,6 +227,7 @@ public partial class TranslationSettings : Window
         {
             job = null;
             Email.IsEnabled = Provider.IsEnabled = GoogleProject.IsEnabled = Direction.IsEnabled = Translate.IsEnabled = true;
+            OllamaOptions.IsEnabled = CredentialOptions.IsEnabled = true;
             CancelJob.IsEnabled = false;
         }
     }
@@ -191,7 +258,7 @@ public partial class TranslationSettings : Window
 
     private void RefreshStatus()
     {
-        RemoveKey.IsEnabled = credentials.Exists;
+        RemoveKey.IsEnabled = SelectedCredentials.Exists;
         Status.Text = RemoveKey.IsEnabled ? "A key is saved for this Windows user." : "No key saved.";
     }
 
@@ -202,8 +269,14 @@ public partial class TranslationSettings : Window
     {
         try
         {
-            if (save) credentials.Save(KeyInput.Password);
-            else credentials.Remove();
+            if (save)
+            {
+                var key = OllamaSelected ? KeyInput.Password.Trim() : KeyInput.Password;
+                if (OllamaSelected && !OllamaCloudTranslationProvider.ValidKey(key))
+                    throw new ArgumentException("Invalid Ollama Cloud key.");
+                SelectedCredentials.Save(key);
+            }
+            else SelectedCredentials.Remove();
             KeyInput.Clear();
             RefreshStatus();
         }
@@ -211,5 +284,26 @@ public partial class TranslationSettings : Window
         {
             Status.Text = "Could not update the saved key.";
         }
+    }
+
+    private void LoadOllamaPreferences()
+    {
+        var preferences = new OllamaPreferences("gemma4:31b", 100_000);
+        try
+        {
+            if (File.Exists(OllamaSettingsPath))
+                preferences = JsonSerializer.Deserialize<OllamaPreferences>(File.ReadAllBytes(OllamaSettingsPath)) ?? preferences;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+        OllamaModel.Text = preferences.Model;
+        OllamaBudget.Text = preferences.TokenBudget.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private OllamaCloudTranslationProvider CreateOllama(string model, int tokenBudget,
+        Func<OllamaCloudDisclosure, CancellationToken, Task<bool>> consent)
+    {
+        var key = ollamaCredentials.Read();
+        AzureFiles.Write(OllamaSettingsPath, JsonSerializer.SerializeToUtf8Bytes(new OllamaPreferences(model, tokenBudget)));
+        return new(key, model, tokenBudget, consent);
     }
 }

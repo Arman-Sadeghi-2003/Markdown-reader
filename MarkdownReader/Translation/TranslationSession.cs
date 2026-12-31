@@ -89,12 +89,14 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
         try
         {
             var operationId = Guid.NewGuid();
-            bool apiPipeline = provider is MyMemoryTranslator;
+            bool ollama = provider is OllamaCloudTranslationProvider;
+            bool apiPipeline = ollama || provider is MyMemoryTranslator;
             if (apiPipeline && original.Mode == SourceMode.Compatibility)
                 throw new NotSupportedException("API translation requires Markdown or plain text.");
             var plan = await Task.Run(() => TranslationPlan.Create(original, operation.Token, apiPipeline), operation.Token)
                 .ConfigureAwait(false);
-            var segments = plan.Edits.Select((edit, id) => new Segment(id, edit.Text)).ToArray();
+            var segments = plan.Edits.Select((edit, id) => new Segment(id, edit.Text,
+                ollama ? GetOllamaContext(plan.Edits, id) : null)).ToArray();
             var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                 System.Text.Encoding.UTF8.GetBytes(original.Source)));
             pair = new(TranslationCatalog.Canonical(pair.Source), TranslationCatalog.Canonical(pair.Target));
@@ -102,7 +104,8 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
                 throw new NotSupportedException("This direction is unavailable.");
             var scope = useCache && pair.Source != pair.Target
                 ? cloud?.CacheScope ?? (provider as ISessionCacheProvider)?.CacheScope : null;
-            var keys = scope == null ? null : plan.Edits.Select(edit => SegmentKey.Create(scope, pair, original, edit)).ToArray();
+            var keys = scope == null ? null : segments.Select(segment =>
+                SegmentKey.Create(scope, pair, original, plan.Edits[segment.Id], segment.Context)).ToArray();
             var disk = keys != null && persistence != null ? persistence.Read(keys) : default;
             var ordered = new Segment[segments.Length];
             var missing = new List<Segment>();
@@ -156,4 +159,13 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
         }
     }
 
+    private static SegmentContext GetOllamaContext(IReadOnlyList<SourceEdit> edits, int id)
+    {
+        const int radius = 128;
+        var edit = edits[id];
+        var before = id > 0 ? edits[id - 1] : null;
+        var after = id + 1 < edits.Count ? edits[id + 1] : null;
+        return new(before != null && edit.Start - before.Start <= radius ? before.Text : null,
+            after != null && after.Start + after.Text.Length - edit.Start - edit.Text.Length <= radius ? after.Text : null);
+    }
 }

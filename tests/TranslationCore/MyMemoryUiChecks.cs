@@ -80,9 +80,14 @@ internal static class MyMemoryUiChecks
                 active = false;
                 await stale;
                 Check(picks == 2 && writes == 1, "stale picker");
+                dialog.Provider.SelectedItem = dialog.OllamaItem;
+                await Until(() => dialog.Translate.IsEnabled);
+                Check(dialog.Direction.Items.Count == 2 && dialog.CredentialOptions.IsVisible && dialog.OllamaOptions.IsVisible &&
+                    !dialog.MyMemoryOptions.IsVisible && dialog.KeyLabel.Content.ToString()!.Contains("Ollama Cloud") &&
+                    dialog.UseCache.IsEnabled && requests == 0, "Ollama settings and coverage");
                 dialog.Provider.SelectedItem = dialog.MyMemoryItem;
                 await Until(() => dialog.Translate.IsEnabled);
-                Check(dialog.Direction.Items.Count == 2 && !dialog.AzureOptions.IsVisible && !dialog.GoogleOptions.IsVisible &&
+                Check(dialog.Direction.Items.Count == 2 && !dialog.CredentialOptions.IsVisible && !dialog.GoogleOptions.IsVisible &&
                     dialog.UseCache.IsEnabled && dialog.Coverage.Text.Contains("2 eligible"),"MyMemory controls");
                 Click(dialog.Translate);
                 await Until(() => dialog.JobStatus.Text.Contains("declined"));

@@ -31,7 +31,9 @@ flowchart TD
   Cache -->|Misses| Consent[Consent and quota]
   Consent --> Provider[API provider abstraction]
   Provider --> MM[MyMemory REST]
+  Provider --> Ollama[Ollama Cloud]
   MM --> Validate[Correlate, validate and reconstruct]
+  Ollama --> Validate
   Cache -->|Hits| Validate
   Validate --> Commit[Active revision and operation check]
   Commit --> UI
@@ -75,6 +77,10 @@ Preflight each uncached segment into ordered pieces at sentence or word boundari
 Show uncached character estimate, piece count, destination, exclusions, retry ceiling and whether an email will be sent. The approved local safeguard uses UTF-16 code units per submitted query and a rolling 24-hour window. Actual provider accounting remains unverified. Enforce the 500-byte UTF-8 limit separately and treat provider-reported exhaustion as authoritative. Use one transactional ledger shared by app instances for the Windows user, separate from the cache. Apply the relevant tier limit to aggregate local usage. Reserve atomically before each attempt, including retries. Keep ambiguous sends charged, stop on provider exhaustion, and fail closed if reservation storage is unavailable. Shared network traffic may exhaust the provider earlier. Persist only the counters and timestamps needed for accounting.
 
 Provider documentation (reviewed 2026-12-28): [API specification](https://mymemory.translated.net/doc/spec.php), [usage limits](https://mymemory.translated.net/doc/usagelimits.php), [terms](https://mymemory.translated.net/terms-and-conditions). Before release review data handling/retention, terms, traffic restrictions and accessibility; use synthetic samples only until consent and policy are in place.
+
+### Ollama Cloud adapter
+
+Ollama Cloud is an optional provider with its own token policy under the common session, consent, cache and validation contracts. The implemented adapter uses the hosted Chat Completions endpoint and local reply validation. The MyMemory contract above applies only to MyMemory. Model compatibility, account limits, latency and technical translation quality still require live qualification. [Implemented architecture](../ARCHITECTURE.md#ollama-cloud-api-provider) · [Ollama Cloud](https://docs.ollama.com/cloud)
 
 ## 4. Document lifecycle, security and storage
 

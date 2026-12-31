@@ -1,5 +1,10 @@
 ﻿using MarkdownReader.Translation;
 
+if (args.Contains("--ollama-cloud"))
+{
+    Console.WriteLine(await OllamaCloudChecks.RunAsync());
+    return;
+}
 if (args.Contains("--mymemory-ui"))
 {
     Console.WriteLine(await MyMemoryUiChecks.Run());
@@ -37,6 +42,7 @@ if (args.Contains("--viewer-fixture"))
 await MyMemoryChecks.Run();
 await MyMemoryChecks.Pipeline();
 await MyMemoryChecks.Cache();
+await OllamaCloudChecks.RunAsync();
 await PreviewChecks.RunAsync();
 await PersistentChecks.RunAsync();
 await AzureChecks.RunAsync();

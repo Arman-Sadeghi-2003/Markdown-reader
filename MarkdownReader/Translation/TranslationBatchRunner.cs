@@ -5,7 +5,8 @@ namespace MarkdownReader.Translation;
 internal sealed record LanguagePair(string Source, string Target);
 internal sealed record ProviderCapabilities(string ProviderId, string Revision,
     IReadOnlySet<LanguagePair> Pairs, bool SupportsDetection);
-internal sealed record Segment(int Id, string Text);
+internal sealed record SegmentContext(string? Before, string? After);
+internal sealed record Segment(int Id, string Text, SegmentContext? Context = null);
 internal sealed record TranslationBatch(Guid OperationId, LanguagePair Pair, IReadOnlyList<Segment> Segments);
 internal sealed record BatchReply(Guid OperationId, IReadOnlyList<Segment> Segments);
 
