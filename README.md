@@ -6,12 +6,12 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 **Try it on Windows:** Open the [latest release](https://github.com/Arman-Sadeghi-2003/Markdown-reader/releases/latest) and download `Markdown_reader.exe` from **Assets**. To try it with an example, open [markdown_test.md](markdown_test.md).
 
 - **Stack:** .NET 10 (`net10.0-windows`), WPF, WebView2
-- **Version:** 3.0.3.1
+- **Version:** 4.0.0.0
 - **Solution:** `MarkdownReader.slnx`
 
 ## Features
 
-- **Translation settings (Unreleased)** — choose MyMemory, Ollama Cloud, or an installed Ollama Local model for English ↔ Persian. The offline sample demo is also available. [User guide](docs/USER_GUIDE.md#translation-settings)
+- **Translation settings** — choose Ollama Local, Ollama Cloud, or Google Cloud Translation for English ↔ Persian. The offline sample demo is also available. [User guide](docs/USER_GUIDE.md#translation-settings)
 
 - **Windows file associations** — choose Markdown Reader in Explorer for `.md`, `.markdown`, `.mdown`, and `.mkd`. See [Opening a file](docs/USER_GUIDE.md#opening-a-file).
 
@@ -48,7 +48,7 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 
 ## Proposed features
 
-Live provider and bilingual quality qualification remain pending for MyMemory, Ollama Cloud, and Ollama Local. Ordinary viewing works offline. Briefing and text to speech remain proposals.
+Live provider and bilingual quality qualification remain pending for Ollama Cloud and Ollama Local. Ordinary viewing works offline. Briefing and text to speech remain proposals.
 
 ## License
 

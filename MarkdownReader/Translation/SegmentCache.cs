@@ -13,7 +13,7 @@ internal sealed record SegmentKey(CacheScope Scope, LanguagePair Pair, SourceMod
     string BeforeHash, string AfterHash, string Pipeline)
 {
     internal static SegmentKey Create(CacheScope scope, LanguagePair pair, DocumentSnapshot doc, SourceEdit edit,
-        SegmentContext? context = null)
+        SegmentContext? context = null, bool apiPipeline = false)
     {
         const int radius = 128;
         var start = Math.Max(0, edit.Start - radius);
@@ -26,7 +26,8 @@ internal sealed record SegmentKey(CacheScope Scope, LanguagePair Pair, SourceMod
             before = Digest(before + context.Before);
             after = Digest(after + context.After);
         }
-        return new(scope, pair, doc.Mode, Digest(edit.Text), before, after, "markdig-0.36.2/plan-2");
+        return new(scope, pair, doc.Mode, Digest(edit.Text), before, after,
+            apiPipeline ? "markdig-0.36.2/api-plan-3" : "markdig-0.36.2/plan-2");
     }
 
     private static string Digest(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));

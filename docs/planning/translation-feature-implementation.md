@@ -79,13 +79,13 @@ The fixture asserts request, consent and quota counts, account/direction/configu
 
 ### AT5 — User interface integration
 
-The WPF settings dialog offers MyMemory, explicit English/Persian directions, optional email, local coverage and quota estimates, progress, cancellation, retry and cache controls. The mocked WPF and headless Edge integration check passed for refusal, quota exhaustion, cancellation, retry, provider labeling and switching both preview variants. Run the TranslationCore build then `node tests/TranslationCore/viewer-export.cjs --mymemory-ui` to reproduce. AT5 awaits owner approval. Live qualification and broader renderer parity remain open.
+The AT5 MyMemory prototype offered explicit English/Persian directions, optional email, local coverage and quota estimates, progress, cancellation, retry and cache controls. Its mocked WPF and headless Edge fixture passed for refusal, quota exhaustion, cancellation, retry, provider labeling and switching both preview variants. Version 4.0.0.0 removes MyMemory from the provider selector and uses the current WPF settings and Ollama viewer fixtures. AT5 awaits owner approval. Live qualification and broader renderer parity remain open. [Current validation commands](../DEVELOPMENT.md#translation-core-checks)
 
 ### AT6 — Export and structured content
 
 The existing PDF exporter renders the selected preview. Markdown Save As writes the validated derived Markdown separately and copies approved relative assets. MyMemory preserves structured fences and the viewer discloses this coverage. Structured-label translation remains deferred.
 
-The mocked `--mymemory-ui --export` viewer check exercises original and Persian variants, direction, fragment targets, Mermaid nodes and zoom, two PDF downloads, separate Markdown and image copies, original bytes and Save As quota/request counts. These checks cover the fixture. Manual PDF typography review, broader renderer parity and live provider qualification remain pending.
+The historical MyMemory viewer fixture checked original and Persian variants, direction, fragment targets, Mermaid nodes and zoom, PDF downloads, separate Markdown and image copies, original bytes and Save As quota/request counts. The current viewer fixtures cover the Ollama providers. Manual PDF typography review, broader renderer parity and live provider qualification remain pending. [Current export checks](../DEVELOPMENT.md#translation-core-checks)
 
 ### AT7 — Qualification and migration
 

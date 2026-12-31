@@ -95,7 +95,7 @@ internal static class MyMemoryChecks
             Check((await session.TranslateAsync(other,forward,qualified)).CacheHits == 0,"account isolation");
             Check((await session.TranslateAsync(provider,reverse,qualified)).CacheHits == 0,"direction isolation");
             var plan = TranslationPlan.Create(doc,default,true);
-            var key = SegmentKey.Create(provider.CacheScope, forward, doc, plan.Edits[0]);
+            var key = SegmentKey.Create(provider.CacheScope, forward, doc, plan.Edits[0], apiPipeline: plan.ApiPipeline);
             var generation = store.Read([key]).Generation!;
             foreach (var isolated in new[] { key with { Scope = key.Scope with { Provider = "other" } },
                 key with { Scope = key.Scope with { Revision = "next" } },

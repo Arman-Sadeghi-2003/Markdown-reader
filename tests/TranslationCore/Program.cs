@@ -10,9 +10,10 @@ if (args.Contains("--ollama-cloud"))
     Console.WriteLine(await OllamaCloudChecks.RunAsync());
     return;
 }
-if (args.Contains("--mymemory-ui"))
+if (args.Contains("--translation-settings"))
 {
-    Console.WriteLine(await MyMemoryUiChecks.Run());
+    await TranslationSettingsChecks.RunAsync();
+    Console.WriteLine("Translation settings and deferred Save As checks passed.");
     return;
 }
 if (args.Contains("--mymemory-cache"))

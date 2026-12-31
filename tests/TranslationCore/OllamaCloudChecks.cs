@@ -10,7 +10,7 @@ internal static class OllamaCloudChecks
     private static readonly LanguagePair FaEn = new("fa", "en");
     private static readonly DocumentSnapshot Document = new("test",
         "# Guide\n\n[Hello](#guide)\n\nCache the response\n\n![](local.png)\n\n```mermaid\nflowchart LR\nA[Start] --> B[End]\n```" +
-        "\n\n`getCache`\n\nUse cacheEntry\n\nVersion 123\n\nC:\\cache\\data.bin\n\n<https://example.test/data>");
+        "\n\n`getCache`\n\ncacheEntry\n\n123\n\nC:\\cache\\data.bin\n\n<https://example.test/data>");
 
     internal static async Task<string> RunAsync()
     {
@@ -53,7 +53,7 @@ internal static class OllamaCloudChecks
             Check(!credentials.Exists, "credential removal");
 
             var reverse = new TranslationSession();
-            reverse.SetDocument(new("reverse", "ذخیره‌سازی پاسخ\r\n\r\nعدد ۱۲۳", SourceMode.PlainText));
+            reverse.SetDocument(new("reverse", "ذخیره‌سازی پاسخ\r\n\r\n۱۲۳", SourceMode.PlainText));
             using var reverseProvider = Create(async (request, token) =>
             {
                 var (rules, text, before, after) = await ReadRequest(request, token);
@@ -61,7 +61,7 @@ internal static class OllamaCloudChecks
                     before == null && after == null, "Persian request data");
                 return Success("Cache the response");
             });
-            Check((await Translate(reverse, reverseProvider, FaEn)).Markdown == "Cache the response\r\n\r\nعدد ۱۲۳",
+            Check((await Translate(reverse, reverseProvider, FaEn)).Markdown == "Cache the response\r\n\r\n۱۲۳",
                 "reverse direction or CRLF changed");
 
             string source = Path.Combine(temporary.FullName, "guide.md");

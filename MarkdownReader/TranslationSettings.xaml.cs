@@ -23,8 +23,6 @@ public partial class TranslationSettings : Window
 
     private readonly TranslationSession session;
     private readonly DocumentSnapshot? snapshot;
-    internal delegate MyMemoryTranslator CreateMyMemory(Func<MyMemoryDisclosure, CancellationToken, Task<bool>> consent, string? email);
-    private readonly CreateMyMemory createMyMemory;
     private readonly Func<string, bool> confirm;
     private readonly string? file;
     private int coverageVersion;
@@ -35,12 +33,11 @@ public partial class TranslationSettings : Window
     }
 
     internal TranslationSettings(TranslationSession session, DocumentSnapshot? document, string? file,
-        CreateMyMemory? createMyMemory = null, Func<string, bool>? confirm = null)
+        Func<string, bool>? confirm = null)
     {
         this.session = session;
         snapshot = document;
         this.file = file;
-        this.createMyMemory = createMyMemory ?? ((ask, email) => new MyMemoryTranslator(ask, email));
         this.confirm = confirm ?? (message => MessageBox.Show(this, message, "Translation consent",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
         InitializeComponent();
@@ -64,7 +61,7 @@ public partial class TranslationSettings : Window
         int version = ++coverageVersion;
         Translate.IsEnabled = false;
         if (snapshot == null) return;
-        bool api = MyMemorySelected || OllamaSelected || OllamaLocalSelected;
+        bool api = OllamaSelected || OllamaLocalSelected;
         Coverage.Text = "Estimating coverage…";
         var token = lifetime.Token;
         try
@@ -73,7 +70,7 @@ public partial class TranslationSettings : Window
             if (version != coverageVersion || token.IsCancellationRequested) return;
             int units = plan.Edits.Sum(edit => edit.Text.Length);
             Coverage.Text = $"{plan.Edits.Count:N0} eligible segments" +
-                (OllamaSelected || OllamaLocalSelected ? "" : $" · {units:N0} UTF-16 units before cache lookup") + "\n" +
+                (api ? "" : $" · {units:N0} UTF-16 units before cache lookup") + "\n" +
                 $"{plan.Preserved.Count:N0} source ranges preserved";
             Translate.IsEnabled = job == null && plan.Edits.Count > 0;
         }
@@ -81,18 +78,16 @@ public partial class TranslationSettings : Window
         catch (InvalidDataException ex) { if (version == coverageVersion) Coverage.Text = ex.Message; }
     }
 
-    private bool MyMemorySelected => Provider.SelectedItem == MyMemoryItem;
-    private bool GoogleSelected => Provider.SelectedIndex == 1;
+    private bool GoogleSelected => Provider.SelectedItem == GoogleItem;
     private bool OllamaSelected => Provider.SelectedItem == OllamaItem;
     private bool OllamaLocalSelected => Provider.SelectedItem == OllamaLocalItem;
     private AzureCredentialStore SelectedCredentials => OllamaSelected ? ollamaCredentials : credentials;
 
     private void SelectProvider()
     {
-        MyMemoryOptions.Visibility = MyMemorySelected ? Visibility.Visible : Visibility.Collapsed;
         OllamaOptions.Visibility = OllamaSelected ? Visibility.Visible : Visibility.Collapsed;
         OllamaLocalOptions.Visibility = OllamaLocalSelected ? Visibility.Visible : Visibility.Collapsed;
-        CredentialOptions.Visibility = MyMemorySelected || OllamaLocalSelected ? Visibility.Collapsed : Visibility.Visible;
+        CredentialOptions.Visibility = OllamaLocalSelected ? Visibility.Collapsed : Visibility.Visible;
         KeyInput.Clear();
         var keyName = OllamaSelected ? "Ollama Cloud API key" : "Azure Translator key";
         KeyLabel.Content = "_" + keyName;
@@ -101,7 +96,7 @@ public partial class TranslationSettings : Window
         if (IsLoaded) EstimateCoverage();
         GoogleOptions.Visibility = GoogleSelected ? Visibility.Visible : Visibility.Collapsed;
         UseCache.IsEnabled = PersistCache.IsEnabled = !GoogleSelected;
-        var directions = MyMemorySelected ? MyMemoryTranslator.Directions : OllamaSelected ? OllamaCloudTranslationProvider.Directions :
+        var directions = OllamaSelected ? OllamaCloudTranslationProvider.Directions :
             OllamaLocalSelected ? OllamaLocalTranslationProvider.Directions : GoogleSelected ? GoogleDesktopWorkflow.Directions : PreviewProvider.Directions;
         Direction.ItemsSource = directions.OrderBy(pair => pair.Source).Select(pair => new Choice(pair)).ToArray();
         Direction.SelectedIndex = 0;
@@ -111,7 +106,6 @@ public partial class TranslationSettings : Window
     {
         if (job != null || snapshot == null || !ReferenceEquals(session.CurrentDocument, snapshot) || Direction.SelectedItem is not Choice choice) return;
         bool google = GoogleSelected;
-        bool api = MyMemorySelected;
         bool ollama = OllamaSelected;
         bool local = OllamaLocalSelected;
         Uri localEndpoint = null!;
@@ -140,7 +134,6 @@ public partial class TranslationSettings : Window
             JobStatus.Text = "Save your Ollama Cloud API key before translating.";
             return;
         }
-        string? email = string.IsNullOrWhiteSpace(Email.Text) ? null : Email.Text.Trim();
         var project = GoogleProject.Text.Trim();
         if (google && !System.Text.RegularExpressions.Regex.IsMatch(project, @"\A[a-zA-Z0-9-]+\z"))
         {
@@ -152,7 +145,7 @@ public partial class TranslationSettings : Window
                     : $"Try the offline demo on {file}? It matches whole sample phrases such as “Hello world”.") + $"\n{choice}\n{Coverage.Text}");
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         job = operation;
-        Email.IsEnabled = Provider.IsEnabled = GoogleProject.IsEnabled = Direction.IsEnabled = Translate.IsEnabled = false;
+        Provider.IsEnabled = GoogleProject.IsEnabled = Direction.IsEnabled = Translate.IsEnabled = false;
         OllamaOptions.IsEnabled = OllamaLocalOptions.IsEnabled = CredentialOptions.IsEnabled = false;
         CancelJob.IsEnabled = true;
         JobStatus.Text = "Planning translation…";
@@ -162,18 +155,6 @@ public partial class TranslationSettings : Window
         })) };
         try
         {
-            async Task<bool> ConfirmApi(MyMemoryDisclosure disclosure, CancellationToken token) =>
-                await Dispatcher.InvokeAsync(() => !token.IsCancellationRequested && ReferenceEquals(session.CurrentDocument, snapshot) &&
-                    confirm($"Send uncached text from {file} to {MyMemoryDisclosure.Destination}?\n{choice}\n{Coverage.Text}\n" +
-                        $"{disclosure.Units:N0} UTF-16 units across {disclosure.Requests:N0} requests. Each may be attempted up to {MyMemoryDisclosure.MaximumAttempts} times.\n" +
-                        $"Local quota estimate: {disclosure.UsedUnits:N0} of {disclosure.DailyLimit:N0} units used in the past 24 hours. MyMemory enforces its own limit.\n" +
-                        (disclosure.BudgetWarning ? "Estimated usage reaches 80% of the local limit.\n" : "") +
-                        (disclosure.Email == null ? "No email will be sent." : $"Email sent with each request: {disclosure.Email}")));
-            using var online = api ? createMyMemory(ConfirmApi, email) : null;
-            if (online != null) online.Progress = (done,total) => Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (job == operation) JobStatus.Text = $"MyMemory: {done:N0} of {total:N0} text pieces received…";
-            }));
             async Task<bool> ConfirmOllama(OllamaCloudDisclosure disclosure, CancellationToken token) =>
                 await Dispatcher.InvokeAsync(() => !token.IsCancellationRequested && ReferenceEquals(session.CurrentDocument, snapshot) &&
                     confirm($"Send uncached text and nearby eligible prose from {file} to ollama.com?\n{choice}\n{Coverage.Text}\n" +
@@ -194,11 +175,8 @@ public partial class TranslationSettings : Window
             {
                 if (job == operation) JobStatus.Text = $"Ollama Local: {done:N0} of {total:N0} segments received…";
             }));
-            if (!api && !google && !ollama && !local && !Consent()) throw new OperationCanceledException();
-            var result = online != null
-                ? await session.TranslateAsync(online, choice.Pair, MyMemoryTranslator.Directions, operation.Token,
-                    UseCache.IsChecked == true, snapshot)
-                : cloudModel != null
+            if (!google && !ollama && !local && !Consent()) throw new OperationCanceledException();
+            var result = cloudModel != null
                 ? await session.TranslateAsync(cloudModel, choice.Pair, OllamaCloudTranslationProvider.Directions, operation.Token,
                     UseCache.IsChecked == true, snapshot)
                 : localProvider != null
@@ -213,20 +191,6 @@ public partial class TranslationSettings : Window
                 if (!ReferenceEquals(session.Variant, result)) return;
                 DialogResult = true;
             }
-        }
-        catch (MyMemoryException ex)
-        {
-            JobStatus.Text = ex.Reason switch
-            {
-                MyMemoryFailure.Declined => "Request declined. Select Translate to review consent again.",
-                MyMemoryFailure.Input => "Check the optional email and document size. Use a smaller document if necessary.",
-                MyMemoryFailure.LocalBudget => "Local estimated budget reached. Try a smaller document or wait for older usage to expire.",
-                MyMemoryFailure.ProviderQuota => "MyMemory reports quota exhaustion. Retry after the provider resets its allowance.",
-                MyMemoryFailure.RateLimited => "MyMemory is limiting requests. Wait before retrying.",
-                MyMemoryFailure.BudgetUnavailable => "Local usage storage is unavailable. Check disk space and Windows folder access, then retry.",
-                MyMemoryFailure.Timeout or MyMemoryFailure.Transport => "MyMemory could not finish the request. Check your connection and retry.",
-                _ => "MyMemory returned an unusable response. Retry later."
-            };
         }
         catch (OllamaTranslationException ex) when (local) { JobStatus.Text = LocalFailureMessage(ex.Reason); }
         catch (OllamaTranslationException ex)
@@ -246,7 +210,7 @@ public partial class TranslationSettings : Window
                 _ => "Ollama Cloud returned an unusable translation. Try again or choose another cloud model."
             };
         }
-        catch (InvalidDataException) when (api || ollama || local) { JobStatus.Text = "Translation failed document validation. Keep the original or retry."; }
+        catch (InvalidDataException) when (ollama || local) { JobStatus.Text = "Translation failed document validation. Keep the original or retry."; }
         catch (Exception ex) when (local && ex is IOException or UnauthorizedAccessException)
         { JobStatus.Text = "Could not save Ollama Local settings. Check Windows folder access and retry."; }
         catch (Exception ex) when (ollama && ex is IOException or UnauthorizedAccessException or CryptographicException)
@@ -260,7 +224,7 @@ public partial class TranslationSettings : Window
         finally
         {
             job = null;
-            Email.IsEnabled = Provider.IsEnabled = GoogleProject.IsEnabled = Direction.IsEnabled = Translate.IsEnabled = true;
+            Provider.IsEnabled = GoogleProject.IsEnabled = Direction.IsEnabled = Translate.IsEnabled = true;
             OllamaOptions.IsEnabled = OllamaLocalOptions.IsEnabled = CredentialOptions.IsEnabled = true;
             CancelJob.IsEnabled = false;
         }

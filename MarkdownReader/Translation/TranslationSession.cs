@@ -105,7 +105,7 @@ internal sealed class TranslationSession(PersistentCache? persistence = null)
             var scope = useCache && pair.Source != pair.Target
                 ? cloud?.CacheScope ?? (provider as ISessionCacheProvider)?.CacheScope : null;
             var keys = scope == null ? null : segments.Select(segment =>
-                SegmentKey.Create(scope, pair, original, plan.Edits[segment.Id], segment.Context)).ToArray();
+                SegmentKey.Create(scope, pair, original, plan.Edits[segment.Id], segment.Context, apiPipeline)).ToArray();
             var disk = keys != null && persistence != null ? persistence.Read(keys) : default;
             var ordered = new Segment[segments.Length];
             var missing = new List<Segment>();

@@ -93,6 +93,15 @@ The solution built with zero warnings and the isolated Windows registry regressi
 - Approval: the developer requested “yes fix it” after review of the proposed Save As change.
 - Resolution: queue the picker on the WPF dispatcher, suppress duplicate requests, recheck the document and variant, and handle picker and file errors. Regression checks exercise deferred selection, save, cancel, and stale requests.
 
+### IFR-007: Mixed technical prose was omitted from translation
+
+- Type and status: Translation coverage bug, fixed in the API planner.
+- Area: Shared Markdown and plain-text planning for Ollama Local, Ollama Cloud and MyMemory.
+- Evidence and actual behavior: With the supplied `2026-12-05-ai-quantum-full.md` in Markdown mode, the compiled API planner selected two spans totaling 49 UTF-16 code units. The supplied Persian export changed exactly those two spans. Probes reproduced the omission when ordinary sentences contained an acronym, a number, a hyphen or curly quotes.
+- Expected behavior and impact: Translate eligible prose around protected tokens while preserving document structure, numbers, identifiers and destinations. The old planner left most of the briefing in English.
+- Approval and proposed action: The developer replied “fix it” after the evidence and proposed planner change were presented. Revise span planning and validation, then reproduce with the briefing and mocked providers.
+- Resolution and validation: The planner now translates prose ranges around protected tokens and the preview labels its count as eligible segments. The original briefing now yields 73 ranges totaling 4,306 UTF-16 code units across all prose-bearing sections. Mock reconstruction passed structural validation and retained all 42 lines. The Ollama Local mixed-prose check verifies protected values and links across mocked HTTP and reconstruction.
+
 ## Entry template
 
 Copy this template for each approved finding or feature. Use sequential IDs such

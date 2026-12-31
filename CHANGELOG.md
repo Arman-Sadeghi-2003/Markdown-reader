@@ -4,21 +4,21 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+## 4.0.0.0 (2026-12-31)
+
+- Set the project, assembly and file versions to 4.0.0.0.
+
+- Updated the Translation settings layout and removed MyMemory from the provider selector for this release. Ollama Local, Ollama Cloud, Google Cloud Translation and the offline demo are available in the dialog.
+
+- Fixed API translation dropping paragraphs and headings that contain numbers, identifiers, or common punctuation. It translates eligible prose around protected tokens, and the preview identifies the count as eligible segments (IFR-007).
+
 - Added Ollama Local translation for English ↔ Persian with installed-model discovery, editable model selection, a configurable local API URL and request timeout. The provider uses separate cache entries and checks for local models before sending document text. Added mocked checks for endpoint validation, translation and export. Updated setup and architecture docs and recorded live verification requirements in the v2 plan.
 
 - Added optional Ollama Cloud translation for English ↔ Persian using a Windows-user-encrypted API key, a configurable hosted model and a per-translation token budget. The provider reuses document consent, protected Markdown spans, scoped caches, preview switching and export. Added mocked validation and setup documentation. Live cloud qualification is pending.
 
 - Fixed the translated Markdown Save As command opening a modal dialog inside a WebView2 callback. The command now rejects duplicate or stale requests and handles picker errors (IFR-006).
 
-- Added MyMemory export coverage disclosure and mocked checks for both PDF variants, separate Markdown, preserved links, relative images and diagrams.
-
-- Added MyMemory to translation settings with document-bound consent, local quota estimates, progress, cancellation and retry. The viewer identifies MyMemory results when switching previews.
-
-- Enabled scoped MyMemory reuse in the session and opt-in encrypted SQLite caches. Full hits use no API quota, partial hits send only misses, and window entries now expire after 30 days. Added mocked request and allocation measurements.
-
-- Connected MyMemory to the host document session for Markdown and plain text. The pipeline correlates consent and results, preserves protected spans and rejects invalid, incomplete or stale results before publication. Added mocked pipeline checks.
-
-- Added the internal MyMemory API provider with UTF-8 request splitting, consent, shared local quota reservations, bounded retries and mocked transport checks. Desktop integration and live qualification remain pending.
+- Added the internal MyMemory API adapter and session support for Markdown and plain text. Mocked checks cover consent, UTF-8 request splitting, quota reservations, scoped cache reuse, document validation and cancellation. Earlier integration fixtures also checked preview labels, both PDF variants and separate Markdown Save As with relative assets. Live qualification remains pending.
 
 - Recorded the approved AT1 translation architecture, including consent and quota boundaries, cancellation and acceptance scenarios.
 

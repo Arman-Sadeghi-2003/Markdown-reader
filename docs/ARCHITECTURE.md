@@ -1,6 +1,6 @@
 # Markdown Reader — Architecture
 
-Application baseline: 3.0.3.1. Status: current implementation unless explicitly marked proposed.
+Application baseline: 4.0.0.0. Status: current implementation unless explicitly marked proposed.
 
 ## Architecture
 
@@ -50,9 +50,13 @@ The translation session stores validated segment results in a per-window FIFO ca
 
 The optional persistent tier uses Microsoft.Data.Sqlite.Core and the Windows system SQLite provider. A per-user mutex serializes transactions and cache resets. SQLite indexes hashed keys and stores timestamps alongside DPAPI CurrentUser ciphertext bound to each key. The 100 MiB limit applies to encrypted payload bytes. Opt-in state and the database live in `%LOCALAPPDATA%/MarkdownReader/TranslationCache`. Cache deletion is logical; metadata remains visible to the Windows user. Cache resets leave quota and credentials intact.
 
+### API translation span planning
+
+MyMemory and both Ollama adapters use the API document plan. It selects prose ranges within parsed text spans and leaves recognized numbers, technical tokens and destinations in the source between ranges. Common prose punctuation can travel with the text. Fenced and inline code and protected Markdown constructs retain their source bytes. Reconstruction validates replacements and the Markdown structure before publication. The API planning revision is part of each segment cache key.
+
 ### MyMemory API provider, document pipeline and caching (AT2–AT4)
 
-The internal `MyMemoryTranslator` implements `ITranslationProvider` for explicitly selected English/Persian directions. Discovery uses a local manifest. After local preflight and caller-supplied consent, the adapter sends eligible pieces to the fixed MyMemory GET endpoint. It bounds response size, rejects redirects and reassembles results by segment. `MyMemoryBudget` reserves each attempt in a separate per-user SQLite database. The host session binds MyMemory consent to the captured document snapshot and passes its operation ID through the batch runner. It publishes only a correlated, structurally validated variant for the still-active operation. The API path preserves fenced blocks, uses the existing Markdown/plain-text planners and reuses validated results from the per-window FIFO or opt-in encrypted SQLite cache. MyMemory keys include the provider revision, endpoint/options, account digest or anonymous scope, direction, mode, text/context hashes and pipeline version. Both caches expire results after 30 days. Disabled reuse bypasses both stores. Full hits reconstruct locally without consent, HTTP or a quota reservation. Clearing cached translations leaves the separate usage ledger intact. The WPF selector offers MyMemory alongside the legacy providers. It requests document-bound consent for misses, reports piece progress and sends the validated result to the existing preview switch.
+The internal `MyMemoryTranslator` implements `ITranslationProvider` for English/Persian directions and remains available for mocked integration checks. The 4.0.0.0 desktop selector offers Ollama Local, Ollama Cloud, the offline demo and Google Cloud Translation. MyMemory discovery uses a local manifest. After local preflight and caller-supplied consent, the adapter sends eligible pieces to the fixed MyMemory GET endpoint. It bounds response size, rejects redirects and reassembles results by segment. `MyMemoryBudget` reserves each attempt in a separate per-user SQLite database. Session tests cover document-bound consent, publication of structurally validated variants and scoped cache reuse. MyMemory keys include the provider revision, endpoint/options, account digest or anonymous scope, direction, mode, text/context hashes and pipeline version. Both caches expire results after 30 days. A full hit reconstructs locally without consent, HTTP or a quota reservation.
 
 ### Ollama Cloud API provider
 

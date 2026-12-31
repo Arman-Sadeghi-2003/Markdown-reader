@@ -10,8 +10,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function main() {
   const providerFixtures = {
     '--ollama-local': 'Ollama Local',
-    '--ollama-cloud': 'Ollama Cloud',
-    '--mymemory-ui': 'MyMemory (online API)'
+    '--ollama-cloud': 'Ollama Cloud'
   };
   const providerFlag = Object.keys(providerFixtures).find(flag => process.argv.includes(flag));
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'reader-pdf-'));
@@ -61,7 +60,7 @@ async function main() {
       await evaluate(`chrome.webview.dispatchEvent(new MessageEvent('message',{data:${JSON.stringify(result)}}))`);
       const status = await evaluate("document.querySelector('#variantStatus').textContent");
       assert.ok(status.startsWith(providerFixtures[providerFlag] + ' · '));
-      assert.match(status, /2\/2 segments changed/);
+      assert.match(status, /2\/2 eligible segments changed/);
       await evaluate("chrome.webview.postMessage = msg => window.lastSaveRequest = msg");
       await evaluate("document.querySelector('#saveTranslation').click()");
       assert.equal(await evaluate("lastSaveRequest.type"), 'save-translation');

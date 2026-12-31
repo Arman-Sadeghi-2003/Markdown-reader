@@ -15,7 +15,7 @@ internal static class OllamaLocalChecks
     private static readonly LanguagePair FaEn = new("fa", "en");
     private static readonly DocumentSnapshot Document = new("test",
         "# Guide\n\n[Hello](#guide)\n\nCache the response\n\n![](local.png)\n\n" +
-        "```mermaid\nflowchart LR\nA[Start] --> B[End]\n```\n\n`cacheEntry`\n\nValue 123\n\n<https://example.test/data>");
+        "```mermaid\nflowchart LR\nA[Start] --> B[End]\n```\n\n`cacheEntry`\n\n123\n\n<https://example.test/data>");
 
     internal static async Task<string> RunAsync()
     {
@@ -54,7 +54,7 @@ internal static class OllamaLocalChecks
         Check((await Translate(session, provider)).CacheHits == 2 && approved == 1 && listed == 1 && sent == 2, "full cache hit used HTTP");
 
         var reverse = new TranslationSession();
-        reverse.SetDocument(new("reverse", "ذخیره‌سازی پاسخ\r\n\r\nعدد ۱۲۳", SourceMode.PlainText));
+        reverse.SetDocument(new("reverse", "ذخیره‌سازی پاسخ\r\n\r\n۱۲۳", SourceMode.PlainText));
         using var reverseProvider = Create(async (request, token) =>
         {
             if (request.Method == HttpMethod.Get) return Reply(200, Models);
@@ -62,15 +62,86 @@ internal static class OllamaLocalChecks
             Check(rules.Contains("from Persian to English") && text == "ذخیره‌سازی پاسخ", "reverse language directions");
             return Success("Cache the response");
         });
-        Check((await Translate(reverse, reverseProvider, FaEn)).Markdown == "Cache the response\r\n\r\nعدد ۱۲۳",
+        Check((await Translate(reverse, reverseProvider, FaEn)).Markdown == "Cache the response\r\n\r\n۱۲۳",
             "reverse translation changed protected text or CRLF");
 
         await CheckFailures(session);
         await CheckCacheIsolation();
+        await CheckMixedProse();
         return JsonSerializer.Serialize(new { original = Document.Source, markdown = variant.Markdown,
             provider = variant.ProviderId, documentId = Document.Id, type = "translation-preview",
             target = variant.Pair.Target, source = variant.Pair.Source, changed = variant.ChangedSegments,
             total = variant.Coverage.Edits.Count });
+    }
+
+    private static async Task CheckMixedProse()
+    {
+        var document = new DocumentSnapshot("mixed-prose", """
+            # Quantum computing briefing
+
+            **Evidence status:** This is a peer-reviewed report.
+
+            Researchers used AI to test 48 models and “verified” real-time results.
+
+            Use cacheEntry and `runCheck()` with C:\cache\data.bin and https://example.test/data.
+
+            [Read the arXiv preprint](https://arxiv.org/abs/2612.03329)
+
+            ~~~text
+            Leave this fenced text alone.
+            ~~~
+            """);
+        var dictionary = new Dictionary<string, string>
+        {
+            ["Quantum computing briefing"] = "خلاصه رایانش کوانتومی",
+            ["Evidence status:"] = "وضعیت شواهد:",
+            ["This is a peer-reviewed report."] = "این گزارش داوری شده است.",
+            ["Researchers used"] = "پژوهشگران استفاده کردند از",
+            ["to test"] = "برای آزمودن",
+            ["models and “verified” real-time results."] = "مدل و نتایج بلادرنگ را «تأیید کردند».",
+            ["Use"] = "به کار ببرید",
+            ["and"] = "و",
+            ["with"] = "با",
+            ["Read the"] = "بخوانید",
+            ["preprint"] = "پیش‌چاپ"
+        };
+        var session = new TranslationSession();
+        session.SetDocument(document);
+        using var provider = Create(async (request, token) =>
+        {
+            if (request.Method == HttpMethod.Get) return Reply(200, Models);
+            var (_, text, before, after) = await ReadChat(request, token);
+            Check((before == null || dictionary.ContainsKey(before)) && (after == null || dictionary.ContainsKey(after)),
+                "protected mixed prose leaked through context");
+            return Success(dictionary[text]);
+        });
+        var result = await Translate(session, provider);
+        var expected = """
+            # خلاصه رایانش کوانتومی
+
+            **وضعیت شواهد:** این گزارش داوری شده است.
+
+            پژوهشگران استفاده کردند از AI برای آزمودن 48 مدل و نتایج بلادرنگ را «تأیید کردند».
+
+            به کار ببرید cacheEntry و `runCheck()` با C:\cache\data.bin و https://example.test/data.
+
+            [بخوانید arXiv پیش‌چاپ](https://arxiv.org/abs/2612.03329)
+
+            ~~~text
+            Leave this fenced text alone.
+            ~~~
+            """;
+        Check(result.ChangedSegments == 12 && result.Markdown == expected, "mixed Markdown prose and exact protected tokens");
+
+        var reverse = new DocumentSnapshot("mixed-reverse", "پژوهشگران ۴۸ مدل را آزمودند.\r\n", SourceMode.PlainText);
+        var plan = TranslationPlan.Create(reverse, default, apiPipeline: true);
+        Check(plan.Edits.Select(edit => edit.Text).SequenceEqual(["پژوهشگران", "مدل را آزمودند."]) &&
+            plan.Reconstruct(reverse, [new(0, "Researchers"), new(1, "models were tested.")], default) ==
+                "Researchers ۴۸ models were tested.\r\n", "mixed Persian prose preserves numbers and CRLF");
+
+        var path = new DocumentSnapshot("quoted-path", """Open "C:\cache files\monthly reports\report.txt" before reviewing.""");
+        Check(TranslationPlan.Create(path, default, apiPipeline: true).Edits.Select(edit => edit.Text)
+            .SequenceEqual(["Open", "before reviewing."]), "quoted path with spaces must stay intact");
     }
 
     private static async Task CheckDiscovery()

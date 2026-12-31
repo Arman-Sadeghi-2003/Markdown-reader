@@ -10,7 +10,7 @@ namespace MarkdownReader.Translation;
 internal enum SourceMode { Markdown, PlainText, Compatibility }
 internal sealed record SourceEdit(int Start, string Text);
 internal sealed record ProtectedRange(int Start, int Length);
-internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnlyList<ProtectedRange> Preserved)
+internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnlyList<ProtectedRange> Preserved, bool ApiPipeline = false)
 {
     private static readonly MarkdownPipeline Parser = new MarkdownPipelineBuilder()
         .UseYamlFrontMatter().UsePipeTables().UseTaskLists().UseEmphasisExtras().UsePreciseSourceLocation().Build();
@@ -19,11 +19,21 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
     private static bool Safe(string value) => Prose.IsMatch(value) && !value.Contains("..") &&
         !Regex.IsMatch(value, @"\p{L}\.\p{L}");
 
-    internal static bool IsSafeReplacement(string source, string replacement) =>
-        replacement.Length <= source.Length * 8 + 64 && Safe(replacement) && replacement == replacement.Trim();
+    private static readonly Regex ApiPunctuation = new("""\A[\p{L}\p{M}\u200C ,،;؛?!؟。.:()"'‘’“”«»…–—-]+\z""",
+        RegexOptions.NonBacktracking);
+    private static readonly Regex Letter = new(@"\p{L}", RegexOptions.NonBacktracking);
+    private static readonly Regex DottedOrQualifiedWord = new(@"\p{L}(?:\.|:+)\p{L}", RegexOptions.NonBacktracking);
+    private static bool SafeApi(string value) => ApiPunctuation.IsMatch(value) && !DottedOrQualifiedWord.IsMatch(value);
+
+    internal static bool IsSafeReplacement(string source, string replacement, bool apiPipeline = true) =>
+        replacement.Length <= source.Length * 8 + 64 && replacement == replacement.Trim() &&
+        (apiPipeline ? SafeApi(replacement) && Letter.IsMatch(replacement) : Safe(replacement));
 
     // Keep an ambiguous literal intact when its casing suggests a programming identifier.
     private static readonly Regex Identifier = new(@"[a-z][A-Z]|[A-Z]{2}", RegexOptions.NonBacktracking);
+    private static readonly Regex Call = new(@"\p{L}\(", RegexOptions.NonBacktracking);
+    private static readonly Regex QuotedPath = new("""["“](?:[\\/]|[^\s"“”]+[\\/])[^"“”\r\n]+["”]""",
+        RegexOptions.NonBacktracking);
 
     internal static TranslationPlan Create(DocumentSnapshot doc, CancellationToken token, bool apiPipeline = false)
     {
@@ -31,18 +41,44 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
         if (Encoding.UTF8.GetByteCount(source) > 1024 * 1024)
             throw new InvalidDataException("Translation input exceeds one MiB.");
         var edits = new List<SourceEdit>();
-        void Add(int start, string raw)
+        void AddProse(int start, string raw)
         {
             token.ThrowIfCancellationRequested();
             var text = raw.Trim();
-            if (text.Length == 0 || !Safe(text) || (apiPipeline && Identifier.IsMatch(text))) return;
+            if (apiPipeline ? !SafeApi(text) || !Letter.IsMatch(text) : !Safe(text)) return;
             start += raw.Length - raw.TrimStart().Length;
             if (edits.Count == 10_000) throw new InvalidDataException("Too many segments.");
             edits.Add(new(start, text));
         }
+        void Add(int start, string raw)
+        {
+            if (!apiPipeline)
+            {
+                AddProse(start, raw);
+                return;
+            }
+            int begin = 0;
+            var path = QuotedPath.Match(raw);
+            // Preserve protected tokens and non-space separators in the source, between editable ranges.
+            foreach (Match word in Regex.Matches(raw, @"[^\S ]+|\S+"))
+            {
+                token.ThrowIfCancellationRequested();
+                while (path.Success && path.Index + path.Length <= word.Index) path = path.NextMatch();
+                bool insidePath = path.Success && path.Index < word.Index + word.Length;
+                if (!insidePath && SafeApi(word.Value) && !Identifier.IsMatch(word.Value) && !Call.IsMatch(word.Value)) continue;
+                AddProse(start + begin, raw[begin..word.Index]);
+                begin = word.Index + word.Length;
+            }
+            AddProse(start + begin, raw[begin..]);
+        }
         if (doc.Mode == SourceMode.PlainText)
         {
-            foreach (Match line in Regex.Matches(source, @"[^\r\n]+")) Add(line.Index, line.Value);
+            foreach (Match line in Regex.Matches(source, @"[^\r\n]+"))
+            {
+                token.ThrowIfCancellationRequested();
+                // Plain text has no parsed inline nodes to isolate code, math or HTML.
+                if (!apiPipeline || line.Value.IndexOfAny(['`', '$', '<', '>']) < 0) Add(line.Index, line.Value);
+            }
         }
         else if (doc.Mode == SourceMode.Markdown)
         {
@@ -88,7 +124,7 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
             end = edit.Start + edit.Text.Length;
         }
         if (end < source.Length) preserved.Add(new(end, source.Length - end));
-        return new(edits, preserved);
+        return new(edits, preserved, apiPipeline);
     }
 
     private static bool EmbeddedInToken(string source, SourceSpan span)
@@ -109,7 +145,7 @@ internal sealed record TranslationPlan(IReadOnlyList<SourceEdit> Edits, IReadOnl
             var edit = Edits[i];
             if (results[i].Id != i) throw new InvalidDataException("Segment does not match the source span.");
             var text = results[i].Text;
-            if (!IsSafeReplacement(edit.Text, text))
+            if (!IsSafeReplacement(edit.Text, text, ApiPipeline))
                 throw new InvalidDataException("Unsupported replacement syntax or expansion.");
             output.Append(doc.Source, end, edit.Start - end).Append(text);
             end = edit.Start + edit.Text.Length;

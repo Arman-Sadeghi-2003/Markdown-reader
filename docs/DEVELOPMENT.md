@@ -1,6 +1,6 @@
 # Markdown Reader — Development
 
-Application baseline: 3.0.3.1. Status: current implementation unless explicitly marked proposed.
+Application baseline: 4.0.0.0. Status: current implementation unless explicitly marked proposed.
 
 ## Build & run
 
@@ -97,7 +97,11 @@ Build the desktop app with `dotnet build MarkdownReader/MarkdownReader.csproj`. 
 
 Run `dotnet run --project tests/TranslationCore -- --ollama-local` for mocked catalog discovery, manual model verification, both directions, redirects, cancellation, request timeouts, reply validation and cache separation. Live qualification still needs a running Ollama server, installed model, both directions on synthetic technical text, cold-start timing and confirmation of offline inference.
 
-Build `tests/TranslationCore/TranslationCore.csproj` before running `node tests/TranslationCore/viewer-export.cjs --ollama-local --export`. Use `--ollama-cloud` or `--mymemory-ui` for the existing provider fixtures. These checks use Node 22 and Edge to switch previews and download both PDF variants in a temporary headless profile. Set `EDGE_PATH` for a non-default Edge installation.
+The Ollama Local fixture also exercises mixed prose with protected technical tokens, common punctuation and link labels. The MyMemory pipeline and cache fixtures verify protected source spans and validation of reused results.
+
+Run `dotnet run --project tests/TranslationCore -- --translation-settings` to check the desktop provider list, provider-specific controls, offline preview consent and deferred Save As.
+
+Build `tests/TranslationCore/TranslationCore.csproj` before running `node tests/TranslationCore/viewer-export.cjs --ollama-local --export`. Use `--ollama-cloud` for the cloud fixture. These checks use Node 22 and Edge to switch previews and download both PDF variants in a temporary headless profile. Set `EDGE_PATH` for a non-default Edge installation.
 
 Ollama Cloud live qualification requires explicitly authorized synthetic requests on the intended network and account. Verify the selected model's response and usage fields, payment and throttling behavior, latency and bilingual technical quality in both directions. Keep credentials, document content and raw responses out of logs. [API translation v2 qualification](planning/translation-feature-implementation.md#at7--qualification-and-migration)
 
