@@ -4,6 +4,63 @@ This log uses the Windows app's assembly versions for the desktop milestones. Da
 
 ## Unreleased
 
+## 4.0.0.0 (2026-12-31)
+
+- Set the project, assembly and file versions to 4.0.0.0.
+
+- Updated the Translation settings layout and removed MyMemory from the provider selector for this release. Ollama Local, Ollama Cloud, Google Cloud Translation and the offline demo are available in the dialog.
+
+- Fixed API translation dropping paragraphs and headings that contain numbers, identifiers, or common punctuation. It translates eligible prose around protected tokens, and the preview identifies the count as eligible segments (IFR-007).
+
+- Added Ollama Local translation for English ↔ Persian with installed-model discovery, editable model selection, a configurable local API URL and request timeout. The provider uses separate cache entries and checks for local models before sending document text. Added mocked checks for endpoint validation, translation and export. Updated setup and architecture docs and recorded live verification requirements in the v2 plan.
+
+- Added optional Ollama Cloud translation for English ↔ Persian using a Windows-user-encrypted API key, a configurable hosted model and a per-translation token budget. The provider reuses document consent, protected Markdown spans, scoped caches, preview switching and export. Added mocked validation and setup documentation. Live cloud qualification is pending.
+
+- Fixed the translated Markdown Save As command opening a modal dialog inside a WebView2 callback. The command now rejects duplicate or stale requests and handles picker errors (IFR-006).
+
+- Added the internal MyMemory API adapter and session support for Markdown and plain text. Mocked checks cover consent, UTF-8 request splitting, quota reservations, scoped cache reuse, document validation and cancellation. Earlier integration fixtures also checked preview labels, both PDF variants and separate Markdown Save As with relative assets. Live qualification remains pending.
+
+- Recorded the approved AT1 translation architecture, including consent and quota boundaries, cancellation and acceptance scenarios.
+
+- Recorded the owner-approved AT0 source inventory and reuse decisions, retaining unresolved MyMemory feasibility checks as qualification gates. Reconciled local legacy translation notes with the v2 documentation reset.
+
+- Labeled the offline translation demo as sample phrases only. When no phrase matches, the viewer keeps the original text and reading direction, explains the result, and disables translated Markdown export (IFR-005).
+
+- Added Google Cloud Translation to desktop provider selection for English ↔ Persian. Each Google job requests consent for the current document and billing project, acquires an OAuth access token from local Google user credentials, and labels the translated preview with its provider. Added mocked tests for approval, refusal, document changes and failed token exchange.
+
+- Added a Google Cloud Translation Advanced v3 adapter with offline HTTP regression tests for capability discovery, plain-text translation and failure handling.
+
+- The offline translation preview now translates priority labels, roadmap titles and descriptions, and quoted rectangular node labels in simple Mermaid flowcharts. It preserves ratings, levels, milestone IDs and diagram connections. Added reconstruction, collision, viewer interaction and PDF export regression checks.
+- Replaced the active translation design and roadmap with API-first v2 (AT0–AT7), with MyMemory as the first prototype candidate and selective reuse of legacy components. Archived the previous design and milestone evidence, documented direct API smoke results and remaining qualification, and aligned README, architecture, user/development guides and IFR-004. Documentation only; no application implementation, provider removal or release version change.
+
+- Clarified agent scope, bounded repository exploration, third-party library exclusions and risk-based validation; aligned development guidance while preserving change tracking and approval requirements.
+
+- Completed the M2M100 CPU feasibility spike. Tokenizer IDs, greedy decoder outputs and decoded text matched the reference on all 100 English/Persian cases. Added a reproducible runner, bundle verification and CPU benchmark. Deferred the FP32 offline provider after it processed 8,027 of 10,000 input characters within the 120-second test window.
+
+- Completed T4 with optional cross-session SQLite reuse, Windows user-scoped payload encryption, 30-day expiry, bounded LRU eviction and a clear-cache action. Added mocked persistence and corruption-recovery tests, dependency notices and updated the translation guides.
+
+- Added optional, window-scoped translation reuse in memory. Full hits skip provider discovery and translation; partial hits request and reserve only missing segments. Added mocked hit, invalidation, bypass and isolation checks.
+
+- Completed the T3 offline mock workflow with English/Persian selection, consent, progress and cancellation, local variant switching, active-preview PDF export and separate Markdown Save As with referenced-image copying. Added host and headless Edge regression checks and updated the translation documentation.
+
+- Started T3 with a keyboard-accessible Translation settings dialog for managing the per-user Azure key and estimating eligible document text offline.
+
+- Added document-bound Azure consent, Windows user-scoped credential storage, persistent monthly usage reservations, cross-instance pacing and bounded retries. Validated with mocked HTTP and synthetic credentials.
+
+- Started T2 with an internal Azure Translator v3 adapter and offline HTTP contract tests for discovery, translation, incomplete replies and throttling responses. The Azure F0 region remains pending.
+
+- Completed the offline T1 core with source-span coverage, structural checks, plain-text planning, provider-qualified catalog refresh and expiry, variant provenance and lifecycle/integrity regression tests.
+
+- Connected T1 translation batches to per-window document snapshots. Added bounded paragraph reconstruction, stale-result and cancellation tests, pinned Markdig with its license notice, and updated the engineering docs and feature record.
+
+- Recorded approved translation defaults and started T1 with provider-neutral batch validation and offline fake-provider regression checks.
+
+- Started translation milestone T0 with a locked Markdig span probe, multilingual fixture, bundled-renderer parity test and Azure feasibility evidence in the implementation plan.
+
+- Revised the proposed translation design and implementation plan for a provider-driven multilingual MVP, retaining mandatory English/Persian quality gates and adding dynamic language discovery, pair validation and per-language release qualification. Updated README scope and planning link; no application code changed.
+
+- Reviewed the translation design against 3.0.3.1 and added a phased implementation plan, release gates, and checklist linked from the README.
+
 ## 3.0.3.1 (2026-12-26)
 
 - Updated the project, assembly, and file versions and the release documentation to 3.0.3.1.

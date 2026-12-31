@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -6,15 +6,20 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <Version>3.0.3.1</Version>
-    <AssemblyVersion>3.0.3.1</AssemblyVersion>
-    <FileVersion>3.0.3.1</FileVersion>
+    <Version>4.0.0.0</Version>
+    <AssemblyVersion>4.0.0.0</AssemblyVersion>
+    <FileVersion>4.0.0.0</FileVersion>
     <Copyright>AILC</Copyright>
     <Title>MarkdownReader</Title>
     <ApplicationIcon>Assets\generated-image.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Notices/*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Markdig-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="[10.0.12]" />
+    <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="[3.0.3]" />
+    <PackageReference Include="Markdig" Version="[0.36.2]" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4129.50" />
   </ItemGroup>
   

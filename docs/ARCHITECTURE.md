@@ -1,6 +1,6 @@
 # Markdown Reader — Architecture
 
-Application baseline: 3.0.3.1. Status: current implementation unless explicitly marked proposed.
+Application baseline: 4.0.0.0. Status: current implementation unless explicitly marked proposed.
 
 ## Architecture
 
@@ -34,6 +34,47 @@ The [project file](../MarkdownReader/MarkdownReader.csproj) copies the web asset
 4. The viewer stores the source in a hidden textarea and renders the selected mode. Opening another file chooses a mode afresh. Reopening the same file within the current viewer keeps the mode selection. Returning to a freshly loaded viewer restores the current document from disk.
 
 The host retains the current path and pending request in memory. The viewer owns its mode, text direction, pending image requests, and diagram controls. File-association consent is stored under the current user's registry settings. A per-user named mutex coordinates consent, registration, and cleanup across processes. Cleanup checks the registered executable path while holding that mutex. WebView2 uses a profile under `%APPDATA%/MarkdownReader`.
+
+### Current experimental translation (legacy implementation)
+
+The host retains a translation session for the active decoded document. The planner identifies eligible source spans, including allowlisted JSON fields and quoted rectangular node labels in simple top-level flowchart fences. It verifies parsed Markdown structure and structured-fence validity before committing a derived variant with source hash and provider provenance. Qualified provider catalogs have explicit refresh and expiry. Opening a document, loading a new page or closing the window invalidates prior work. The native settings dialog and mock preview are available. Live translation qualification is pending.
+
+The internal Azure v3 adapter implements metadata discovery and bounded text translation over HTTP. Its contract is exercised with mocked requests. Cloud jobs obtain document-scoped consent before dispatch. Current-user DPAPI protects credentials and a local usage ledger serializes paced attempts and accounts for retries. The native translation dialog uses an in-memory HTTP handler for the mock workflow. Validated variants are delivered to the viewer with document and operation IDs. A Save As request is checked against the active viewer, document and host-owned variant. Live Azure acceptance is pending.
+
+The native Translation settings window reads an immutable host snapshot and runs the translation planner on a worker thread. Credential management uses the per-user store. Opening the window performs no provider request.
+
+
+The Google Cloud Translation Advanced v3 adapter implements the shared provider contract. After explicit selection and per-operation document consent, the desktop workflow reads an authorized-user ADC file from `GOOGLE_APPLICATION_CREDENTIALS` or the Windows gcloud default path. It exchanges the refresh token at Google's fixed OAuth endpoint and holds the bearer token for the operation. Discovery and translation use the selected project as the resource and quota project. The session binds dispatch to the approved snapshot and bypasses caches for Google jobs. The workflow is tested with injected HTTP handlers. Live qualification is pending.
+
+The translation session stores validated segment results in a per-window FIFO cache, bounded to 4,096 entries and one million UTF-16 payload characters. Keys include source and adjacent context hashes (up to 128 UTF-16 units on each side), provider revision, account/configuration epoch, options, language direction, mode and parser/pipeline version. The host checks qualification and revalidates the reconstructed document even on a full hit. Only current, successfully committed jobs populate the cache.
+
+The optional persistent tier uses Microsoft.Data.Sqlite.Core and the Windows system SQLite provider. A per-user mutex serializes transactions and cache resets. SQLite indexes hashed keys and stores timestamps alongside DPAPI CurrentUser ciphertext bound to each key. The 100 MiB limit applies to encrypted payload bytes. Opt-in state and the database live in `%LOCALAPPDATA%/MarkdownReader/TranslationCache`. Cache deletion is logical; metadata remains visible to the Windows user. Cache resets leave quota and credentials intact.
+
+### API translation span planning
+
+MyMemory and both Ollama adapters use the API document plan. It selects prose ranges within parsed text spans and leaves recognized numbers, technical tokens and destinations in the source between ranges. Common prose punctuation can travel with the text. Fenced and inline code and protected Markdown constructs retain their source bytes. Reconstruction validates replacements and the Markdown structure before publication. The API planning revision is part of each segment cache key.
+
+### MyMemory API provider, document pipeline and caching (AT2–AT4)
+
+The internal `MyMemoryTranslator` implements `ITranslationProvider` for English/Persian directions and remains available for mocked integration checks. The 4.0.0.0 desktop selector offers Ollama Local, Ollama Cloud, the offline demo and Google Cloud Translation. MyMemory discovery uses a local manifest. After local preflight and caller-supplied consent, the adapter sends eligible pieces to the fixed MyMemory GET endpoint. It bounds response size, rejects redirects and reassembles results by segment. `MyMemoryBudget` reserves each attempt in a separate per-user SQLite database. Session tests cover document-bound consent, publication of structurally validated variants and scoped cache reuse. MyMemory keys include the provider revision, endpoint/options, account digest or anonymous scope, direction, mode, text/context hashes and pipeline version. Both caches expire results after 30 days. A full hit reconstructs locally without consent, HTTP or a quota reservation.
+
+### Ollama Cloud API provider
+
+`OllamaCloudTranslationProvider` implements the same contract and API document pipeline for English ↔ Persian. After document-bound consent, it makes sequential, non-streaming Bearer-authenticated POST requests to the fixed Ollama Cloud endpoint. Each request contains one eligible segment and up to one nearby eligible span on either side. The adapter sends document data in a separate JSON-encoded user message, supplies no tools or response schema and bounds reply size. It accepts a single complete assistant text reply that satisfies the replacement allowlist. Batch correlation, final Markdown reconstruction and validation run before the active session can publish a preview or write cache entries. [Ollama Chat Completions](https://docs.ollama.com/api/openai-chat-completions)
+
+The adapter allows an estimated 4,096 prompt tokens per request and caps generation at up to 2,048 tokens. Preflight estimates prompt usage from UTF-8 bytes plus framing allowance and reserves the completion cap for each miss against the configured per-job budget. Reported usage above that allowance counts toward the budget. A request has a 45-second timeout within the session's ten-minute deadline. Cancellation reaches HTTP and response reads. Auth, payment or quota, throttling and unavailable-model responses stop the job with local status messages. Each request has one attempt and stays with the selected provider. [Ollama API errors](https://docs.ollama.com/api/errors)
+
+The Windows user store keeps the DPAPI-encrypted API key separate from the model and budget preferences under `%LOCALAPPDATA%/MarkdownReader/OllamaCloud`. Ollama cache keys include provider revision, endpoint, chosen model, credential digest and the context sent with the segment. Each job starts a fresh budget estimate for its cache misses. Ollama tracks account usage and billing separately. Preview, PDF and Markdown Save As use the shared validated variant.
+
+### Ollama Local API provider
+
+`OllamaLocalTranslationProvider` shares the Ollama chat prompt, bounded requests, reply validation and contextual document pipeline. Its configured base URL must use HTTP(S) on loopback or a private IP address and end in `/v1`. Both catalog and chat requests bypass proxies and reject redirects. Model discovery uses the sibling native `/api/tags` route. Uncached jobs require consent and verify the selected model against that catalog, excluding cloud tags and entries with remote metadata. The app sends chat requests without credentials to the configured `/v1/chat/completions` route. [Ollama model catalog](https://docs.ollama.com/api/tags)
+
+The local adapter uses per-request timeouts within the existing job deadline and the shared per-request prompt and generation limits. Each local request runs independently of cloud account accounting. Its cache scope includes the local provider ID, normalized chat endpoint, model and revision. Model discovery and settings remain in the desktop host. Preview and export consume the same validated session variant.
+
+### API-first qualification
+
+The [design](design/TRANSLATION_SYSTEM_DESIGN.md) and [roadmap](planning/translation-feature-implementation.md) track planned qualification and migration. Historical Azure and offline inference evidence remains available. [Historical implementation evidence](archive/translation-feature-implementation-v1.md)
 
 ## Preview pipeline
 

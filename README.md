@@ -6,10 +6,12 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 **Try it on Windows:** Open the [latest release](https://github.com/Arman-Sadeghi-2003/Markdown-reader/releases/latest) and download `Markdown_reader.exe` from **Assets**. To try it with an example, open [markdown_test.md](markdown_test.md).
 
 - **Stack:** .NET 10 (`net10.0-windows`), WPF, WebView2
-- **Version:** 3.0.3.1
+- **Version:** 4.0.0.0
 - **Solution:** `MarkdownReader.slnx`
 
 ## Features
+
+- **Translation settings** — choose Ollama Local, Ollama Cloud, or Google Cloud Translation for English ↔ Persian. The offline sample demo is also available. [User guide](docs/USER_GUIDE.md#translation-settings)
 
 - **Windows file associations** — choose Markdown Reader in Explorer for `.md`, `.markdown`, `.mdown`, and `.mkd`. See [Opening a file](docs/USER_GUIDE.md#opening-a-file).
 
@@ -39,12 +41,14 @@ first-class RTL support (Persian, Arabic, Hebrew), Mermaid diagrams, and PDF exp
 - [User guide](docs/USER_GUIDE.md)
 - [Development](docs/DEVELOPMENT.md)
 - [Issue and feature register](docs/ISSUE_FEATURE_REGISTER.md)
-- [Proposed translation design](docs/design/TRANSLATION_SYSTEM_DESIGN.md)
+- [API translation v2 design (proposed)](docs/design/TRANSLATION_SYSTEM_DESIGN.md)
+- [API translation v2 roadmap](docs/planning/translation-feature-implementation.md)
+- [Historical translation design](docs/archive/TRANSLATION_SYSTEM_DESIGN_v1.md) and [implementation evidence](docs/archive/translation-feature-implementation-v1.md)
 - [Historical issues](docs/archive/LEGACY_ISSUES.md)
 
 ## Proposed features
 
-Document translation, briefing and text to speech are proposals, not implemented features.
+Live provider and bilingual quality qualification remain pending for Ollama Cloud and Ollama Local. Ordinary viewing works offline. Briefing and text to speech remain proposals.
 
 ## License
 
